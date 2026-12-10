@@ -1,0 +1,271 @@
+import { useEffect, useRef, useState, type ChangeEvent } from 'react'
+import type { CachedProfile } from '../profileCache'
+import { writeCachedProfile } from '../profileCache'
+import { supabase } from '../supabaseClient'
+
+interface AvatarProps {
+  profile: CachedProfile
+  onProfileUpdated: (profile: CachedProfile) => void
+}
+
+const AVATAR_BUCKET = 'avatars'
+const MAX_FILE_SIZE = 5 * 1024 * 1024
+const FILE_EXTENSIONS: Record<string, string> = {
+  'image/avif': 'avif',
+  'image/gif': 'gif',
+  'image/jpeg': 'jpg',
+  'image/png': 'png',
+  'image/webp': 'webp',
+}
+
+function isOwnedStoragePath(path: string, userId: string) {
+  return !/^https?:\/\//i.test(path) && path.startsWith(`${userId}/`)
+}
+
+function getInitials(name: string) {
+  return (
+    name
+      .trim()
+      .split(/\s+/)
+      .slice(0, 2)
+      .map((part) => part[0])
+      .join('')
+      .toUpperCase() || '?'
+  )
+}
+
+export default function Avatar({ profile, onProfileUpdated }: AvatarProps) {
+  const fileInput = useRef<HTMLInputElement>(null)
+  const [imageUrl, setImageUrl] = useState<string | null>(null)
+  const [imageLoading, setImageLoading] = useState(false)
+  const [uploading, setUploading] = useState(false)
+  const [message, setMessage] = useState('')
+  const [error, setError] = useState('')
+
+  useEffect(() => {
+    let cancelled = false
+    let objectUrl: string | null = null
+    const avatarPath = profile.avatar_url
+
+    setImageUrl(null)
+    setError('')
+
+    if (!avatarPath) {
+      setImageLoading(false)
+      return
+    }
+
+    if (/^https?:\/\//i.test(avatarPath)) {
+      setImageUrl(avatarPath)
+      setImageLoading(false)
+      return
+    }
+
+    if (!isOwnedStoragePath(avatarPath, profile.id)) {
+      setError('This avatar path does not belong to your account.')
+      setImageLoading(false)
+      return
+    }
+
+    setImageLoading(true)
+
+    const loadAvatar = async () => {
+      const { data, error: downloadError } = await supabase.storage
+        .from(AVATAR_BUCKET)
+        .download(avatarPath)
+
+      if (cancelled) return
+
+      if (downloadError) {
+        setError(`Could not load your avatar: ${downloadError.message}`)
+        setImageLoading(false)
+        return
+      }
+
+      objectUrl = URL.createObjectURL(data)
+      setImageUrl(objectUrl)
+      setImageLoading(false)
+    }
+
+    void loadAvatar().catch((loadError: unknown) => {
+      if (!cancelled) {
+        setError(
+          loadError instanceof Error
+            ? `Could not load your avatar: ${loadError.message}`
+            : 'Could not load your avatar.'
+        )
+        setImageLoading(false)
+      }
+    })
+
+    return () => {
+      cancelled = true
+      if (objectUrl) URL.revokeObjectURL(objectUrl)
+    }
+  }, [profile.avatar_url, profile.id])
+
+  const handleFileChange = async (event: ChangeEvent<HTMLInputElement>) => {
+    const input = event.currentTarget
+    const file = input.files?.[0]
+    if (!file) return
+
+    setError('')
+    setMessage('')
+
+    const extension = FILE_EXTENSIONS[file.type]
+    if (!extension) {
+      setError('Choose an AVIF, GIF, JPEG, PNG, or WebP image.')
+      input.value = ''
+      return
+    }
+
+    if (file.size > MAX_FILE_SIZE) {
+      setError('Choose an image smaller than 5 MB.')
+      input.value = ''
+      return
+    }
+
+    const avatarPath = `${profile.id}/${crypto.randomUUID()}.${extension}`
+    setUploading(true)
+
+    try {
+      const { error: uploadError } = await supabase.storage
+        .from(AVATAR_BUCKET)
+        .upload(avatarPath, file, {
+          cacheControl: '0',
+          contentType: file.type,
+          upsert: false,
+        })
+
+      if (uploadError) {
+        setError(`Could not upload your avatar: ${uploadError.message}`)
+        return
+      }
+
+      const { data, error: profileError } = await supabase
+        .from('profiles')
+        .update({
+          avatar_url: avatarPath,
+          updated_at: new Date().toISOString(),
+        })
+        .eq('id', profile.id)
+        .select('id, username, full_name, website, avatar_url, updated_at')
+        .single()
+
+      if (profileError) {
+        const { error: cleanupError } = await supabase.storage
+          .from(AVATAR_BUCKET)
+          .remove([avatarPath])
+        setError(
+          cleanupError
+            ? `Could not save your profile: ${profileError.message} The uploaded file could not be removed: ${cleanupError.message}`
+            : `Could not save your profile: ${profileError.message}`
+        )
+        return
+      }
+
+      onProfileUpdated(data)
+
+      const warnings: string[] = []
+      try {
+        await writeCachedProfile(data)
+      } catch (cacheError: unknown) {
+        warnings.push(
+          cacheError instanceof Error
+            ? `It could not be saved for offline use: ${cacheError.message}`
+            : 'It could not be saved for offline use.'
+        )
+      }
+
+      const previousAvatar = profile.avatar_url
+      if (
+        previousAvatar &&
+        previousAvatar !== avatarPath &&
+        isOwnedStoragePath(previousAvatar, profile.id)
+      ) {
+        const { error: cleanupError } = await supabase.storage
+          .from(AVATAR_BUCKET)
+          .remove([previousAvatar])
+        if (cleanupError) {
+          warnings.push(
+            `Your previous avatar could not be removed: ${cleanupError.message}`
+          )
+        }
+      }
+
+      setMessage(
+        warnings.length
+          ? `Avatar updated. ${warnings.join(' ')}`
+          : 'Your avatar has been updated.'
+      )
+    } catch (uploadError: unknown) {
+      setError(
+        uploadError instanceof Error
+          ? `Could not update your avatar: ${uploadError.message}`
+          : 'Could not update your avatar.'
+      )
+    } finally {
+      setUploading(false)
+      input.value = ''
+    }
+  }
+
+  return (
+    <section className="avatar-editor" aria-label="Profile photo">
+      <div className="avatar-preview" aria-busy={imageLoading || uploading}>
+        {imageLoading ? (
+          <span
+            className="loading-spinner avatar-spinner"
+            role="img"
+            aria-label="Loading avatar"
+          />
+        ) : imageUrl ? (
+          <img
+            src={imageUrl}
+            alt={`${profile.full_name}'s profile`}
+            onError={() => {
+              setImageUrl(null)
+              setError('Could not display your avatar image.')
+            }}
+          />
+        ) : (
+          <span className="avatar-placeholder" aria-hidden="true">
+            {getInitials(profile.full_name)}
+          </span>
+        )}
+      </div>
+      <div className="avatar-content">
+        <h2 className="avatar-title">Profile photo</h2>
+        <p className="avatar-help" id="avatar-help">
+          AVIF, GIF, JPEG, PNG, or WebP. Maximum size: 5 MB.
+        </p>
+        <input
+          ref={fileInput}
+          className="avatar-file-input"
+          type="file"
+          accept="image/avif,image/gif,image/jpeg,image/png,image/webp"
+          aria-describedby="avatar-help"
+          onChange={handleFileChange}
+        />
+        <button
+          className="button avatar-button"
+          type="button"
+          disabled={uploading}
+          onClick={() => fileInput.current?.click()}
+        >
+          {uploading ? 'Uploading...' : 'Choose photo'}
+        </button>
+        {error && (
+          <p className="auth-message auth-error" role="alert">
+            {error}
+          </p>
+        )}
+        {message && (
+          <p className="auth-message" role="status">
+            {message}
+          </p>
+        )}
+      </div>
+    </section>
+  )
+}

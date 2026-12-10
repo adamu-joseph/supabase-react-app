@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { User } from '@supabase/supabase-js'
+import Avatar from './components/Avatar'
 import Auth from './components/Auth'
 import CompleteProfile from './components/CompleteProfile'
 import {
@@ -146,6 +147,12 @@ function App() {
         <h1 id="signed-in-title" className="screen-title">
           Welcome, {profileState.profile.full_name}
         </h1>
+        <Avatar
+          profile={profileState.profile}
+          onProfileUpdated={(profile) =>
+            setProfileState({ status: 'ready', profile, stale: false })
+          }
+        />
         <div className="account-details">
           <span className="account-detail-label">Username</span>
           <span className="account-detail-value">

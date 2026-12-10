@@ -82,7 +82,7 @@ If you want to build this app from scratch, follow these steps:
 
 ### Initialize a React App
 
-Use [Vite](https://vite.dev/guide/) to create a new React app:
+Use Vite to create a new React app:
 
 ```bash
 npm create vite@latest supabase-react -- --template react-ts
@@ -109,15 +109,15 @@ This initializes the Supabase client with your project credentials. These variab
 
 ### Optional: Add Styling
 
-Update `src/index.css` to style the app. You can find the full CSS file [here](https://raw.githubusercontent.com/supabase/supabase/master/examples/user-management/react-user-management/src/index.css).
+Update `src/index.css` to style the app.
 
 ## Application Structure
 
-### Authentication Component (`src/Auth.jsx`)
+### Authentication Component (`src/components/Auth.tsx`)
 
 Handles user login with Magic Links - users can sign in with their email without passwords:
 
-### Avatar Upload Component (`src/Avatar.jsx`)
+### Avatar Upload Component (`src/components/Avatar.tsx`)
 
 Manages profile photo uploads using Supabase Storage:
 
@@ -125,9 +125,9 @@ Manages profile photo uploads using Supabase Storage:
 - Handles file uploads to the `avatars` bucket
 - Provides visual feedback during upload
 
-See the full component in [`src/Avatar.jsx`](src/Avatar.jsx).
+See the full component in [`src/components/Avatar.tsx`](src/components/Avatar.tsx).
 
-### Account Management Component (`src/Account.jsx`)
+### Account Management Component (`src/components/Account.tsx`)
 
 Allows users to view and edit their profile:
 
@@ -213,7 +213,7 @@ react-user-management/
 │   ├── App.jsx              # Main app component with auth state
 │   ├── Auth.jsx             # Login component with Magic Links
 │   ├── Account.jsx          # Profile management component
-│   ├── Avatar.jsx           # Avatar upload component
+│   ├── Avatar.tsx           # Avatar upload component
 │   ├── supabaseClient.js    # Supabase client initialization
 │   ├── App.css              # App styles
 │   └── index.css            # Global styles
