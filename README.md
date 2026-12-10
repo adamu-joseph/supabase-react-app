@@ -85,7 +85,7 @@ If you want to build this app from scratch, follow these steps:
 Use [Vite](https://vite.dev/guide/) to create a new React app:
 
 ```bash
-npm create vite@latest supabase-react -- --template react
+npm create vite@latest supabase-react -- --template react-ts
 cd supabase-react
 ```
 
@@ -103,21 +103,7 @@ Create a `.env.local` file with your Supabase credentials (see step 4 above).
 
 ### Create the Supabase Client
 
-Create `src/supabaseClient.js`:
-
-```javascript
-import { createClient } from '@supabase/supabase-js';
-
-const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
-const supabasePublishableKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
-
-if (!supabaseUrl || !supabasePublishableKey) {
-  throw new Error('Missing VITE_SUPABASE_URL or VITE_SUPABASE_PUBLISHABLE_KEY.');
-}
-
-export const supabase = createClient(supabaseUrl, supabasePublishableKey);
-
-```
+Create `src/supabaseClient.ts`:
 
 This initializes the Supabase client with your project credentials. These variables are exposed in the browser, which is fine because Row Level Security protects your data.
 
@@ -130,56 +116,6 @@ Update `src/index.css` to style the app. You can find the full CSS file [here](h
 ### Authentication Component (`src/Auth.jsx`)
 
 Handles user login with Magic Links - users can sign in with their email without passwords:
-
-```javascript
-import { useState } from 'react'
-import { supabase } from './supabaseClient'
-
-export default function Auth() {
-  const [loading, setLoading] = useState(false)
-  const [email, setEmail] = useState('')
-
-  const handleLogin = async (event) => {
-    event.preventDefault()
-    setLoading(true)
-
-    const { error } = await supabase.auth.signInWithOtp({ email })
-
-    if (error) {
-      alert(error.error_description || error.message)
-    } else {
-      alert('Check your email for the login link!')
-    }
-    setLoading(false)
-  }
-
-  return (
-    <div className="row flex flex-center">
-      <div className="col-6 form-widget">
-        <h1 className="header">Supabase + React</h1>
-        <p className="description">Sign in via magic link with your email below</p>
-        <form className="form-widget" onSubmit={handleLogin}>
-          <div>
-            <input
-              className="inputField"
-              type="email"
-              placeholder="Your email"
-              value={email}
-              required={true}
-              onChange={(e) => setEmail(e.target.value)}
-            />
-          </div>
-          <div>
-            <button className={'button block'} disabled={loading}>
-              {loading ? <span>Loading</span> : <span>Send magic link</span>}
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
-  )
-}
-```
 
 ### Avatar Upload Component (`src/Avatar.jsx`)
 
