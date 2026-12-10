@@ -146,13 +146,6 @@ See the full component in [`src/components/Account.tsx`](src/components/Account.
 
 ### Main App Component (`src/App.tsx`)
 
-**Important:** This component uses the [`getUser()`](https://supabase.com/docs/reference/javascript/auth-getuser) method instead of `getSession()`. The `getUser()` method:
-
-- Performs a network request to the Supabase Auth server
-- Validates the current session on the server side
-- Returns the most up-to-date user information
-- Is more reliable than reading from local storage
-
 ## Understanding Row Level Security
 
 This project uses Postgres Row Level Security to provide fine-grained authorization:
@@ -160,39 +153,11 @@ This project uses Postgres Row Level Security to provide fine-grained authorizat
 - When a user logs in, they receive a JWT with the role `authenticated` and their UUID
 - These details enable precise control over what each user can access
 - The policies ensure:
-  - All profiles are viewable by everyone
-  - Users can only insert their own profile
   - Users can only update their own profile
-  - Avatar images are publicly accessible
+  - Users can only view their own profile
   - Any authenticated user can upload an avatar
 
-This approach keeps your data secure while maintaining a simple client-side implementation.
-
-## Project Files
-
-```
-react-user-management/
-├── src/
-│   ├── App.jsx              # Main app component with auth state
-│   ├── Auth.jsx             # Login component with Magic Links
-│   ├── Account.jsx          # Profile management component
-│   ├── Avatar.tsx           # Avatar upload component
-│   ├── supabaseClient.js    # Supabase client initialization
-│   ├── App.css              # App styles
-│   └── index.css            # Global styles
-├── .env.local               # Environment variables (create this)
-├── package.json
-└── vite.config.js
-```
-
-## Learn More
-
-- [Supabase Documentation](https://supabase.com/docs)
-- [Supabase Auth](https://supabase.com/docs/guides/auth)
-- [Supabase Storage](https://supabase.com/docs/guides/storage)
-- [Row Level Security](https://supabase.com/docs/guides/auth#row-level-security)
-- [React Documentation](https://react.dev/)
-- [Vite Documentation](https://vitejs.dev/)
+This approach keeps data secure while maintaining a simple client-side implementation.
 
 ## Troubleshooting
 
@@ -211,8 +176,6 @@ react-user-management/
 - Verify the `profiles` table exists
 - Check that Row Level Security policies are active
 
-## Authors
+## Acknowledgements
 
 - [Supabase](https://supabase.com)
-
-Supabase is open source. We'd love for you to follow along and get involved at [github.com/supabase/supabase](https://github.com/supabase/supabase)
