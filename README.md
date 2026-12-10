@@ -43,41 +43,7 @@ Once your database has started:
 3. Click it and then click **RUN** to execute the query
 4. This will create a `profiles` table - verify it in the **Table Editor**
 
-The quickstart creates the following schema:
-
-```sql
--- Create a table for Public Profiles
-create table profiles (
-  id uuid references auth.users not null,
-  updated_at timestamp with time zone,
-  username text unique,
-  avatar_url text,
-  website text,
-  primary key (id),
-  unique (username),
-  constraint username_length check (char_length(username) >= 3)
-);
-
-alter table profiles enable row level security;
-
-create policy "Public profiles are viewable by everyone."
-  on profiles for select using (true);
-
-create policy "Users can insert their own profile."
-  on profiles for insert with check ((select auth.uid()) = id);
-
-create policy "Users can update own profile."
-  on profiles for update using ((select auth.uid()) = id);
-
--- Set up Storage for avatars
-insert into storage.buckets (id, name) values ('avatars', 'avatars');
-
-create policy "Avatar images are publicly accessible."
-  on storage.objects for select using (bucket_id = 'avatars');
-
-create policy "Anyone can upload an avatar."
-  on storage.objects for insert with check (bucket_id = 'avatars');
-```
+> Note: You can modify the sql command to fit your needs before running it.
 
 ### 3. Get Your API Credentials
 
@@ -140,12 +106,17 @@ Create a `.env.local` file with your Supabase credentials (see step 4 above).
 Create `src/supabaseClient.js`:
 
 ```javascript
-import { createClient } from '@supabase/supabase-js'
+import { createClient } from '@supabase/supabase-js';
 
-const supabaseUrl = import.meta.env.VITE_SUPABASE_URL
-const supabasePublishableKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY
+const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
+const supabasePublishableKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
 
-export const supabase = createClient(supabaseUrl, supabasePublishableKey)
+if (!supabaseUrl || !supabasePublishableKey) {
+  throw new Error('Missing VITE_SUPABASE_URL or VITE_SUPABASE_PUBLISHABLE_KEY.');
+}
+
+export const supabase = createClient(supabaseUrl, supabasePublishableKey);
+
 ```
 
 This initializes the Supabase client with your project credentials. These variables are exposed in the browser, which is fine because Row Level Security protects your data.
