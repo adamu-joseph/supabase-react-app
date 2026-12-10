@@ -142,46 +142,9 @@ Key features:
 - Implements proper cleanup with the `ignore` flag to prevent race conditions
 - Updates profile data with `upsert` to handle both inserts and updates
 
-See the full component in [`src/Account.jsx`](src/Account.jsx).
+See the full component in [`src/components/Account.tsx`](src/components/Account.tsx).
 
-### Main App Component (`src/App.jsx`)
-
-The root component that manages authentication state:
-
-```javascript
-import { useState, useEffect } from 'react'
-import './App.css'
-import { supabase } from './supabaseClient'
-import Auth from './Auth'
-import Account from './Account'
-
-function App() {
-  const [user, setUser] = useState(null)
-
-  useEffect(() => {
-    // Get initial user on mount
-    supabase.auth.getUser().then(({ data: { user } }) => {
-      setUser(user)
-    })
-
-    // Listen for auth changes
-    supabase.auth.onAuthStateChange(async () => {
-      const {
-        data: { user },
-      } = await supabase.auth.getUser()
-      setUser(user)
-    })
-  }, [])
-
-  return (
-    <div className="container" style={{ padding: '50px 0 100px 0' }}>
-      {!user ? <Auth /> : <Account key={user.id} user={user} />}
-    </div>
-  )
-}
-
-export default App
-```
+### Main App Component (`src/App.tsx`)
 
 **Important:** This component uses the [`getUser()`](https://supabase.com/docs/reference/javascript/auth-getuser) method instead of `getSession()`. The `getUser()` method:
 

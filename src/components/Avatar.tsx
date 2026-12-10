@@ -5,6 +5,7 @@ import { supabase } from '../supabaseClient'
 
 interface AvatarProps {
   profile: CachedProfile
+  disabled?: boolean
   onProfileUpdated: (profile: CachedProfile) => void
 }
 
@@ -34,7 +35,11 @@ function getInitials(name: string) {
   )
 }
 
-export default function Avatar({ profile, onProfileUpdated }: AvatarProps) {
+export default function Avatar({
+  profile,
+  disabled = false,
+  onProfileUpdated,
+}: AvatarProps) {
   const fileInput = useRef<HTMLInputElement>(null)
   const [imageUrl, setImageUrl] = useState<string | null>(null)
   const [imageLoading, setImageLoading] = useState(false)
@@ -250,10 +255,14 @@ export default function Avatar({ profile, onProfileUpdated }: AvatarProps) {
         <button
           className="button avatar-button"
           type="button"
-          disabled={uploading}
+          disabled={uploading || disabled}
           onClick={() => fileInput.current?.click()}
         >
-          {uploading ? 'Uploading...' : 'Choose photo'}
+          {uploading
+            ? 'Uploading...'
+            : disabled
+              ? 'Offline'
+              : 'Choose photo'}
         </button>
         {error && (
           <p className="auth-message auth-error" role="alert">

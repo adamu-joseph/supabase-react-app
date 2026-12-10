@@ -96,7 +96,8 @@
 }
 
 .auth-form,
-.profile-form {
+.profile-form,
+.account-form {
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -194,6 +195,36 @@
 .button.block {
   width: 100%;
   margin-top: 10px;
+}
+
+.text-button {
+  width: 100%;
+  min-height: 44px;
+  margin-top: 8px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--text);
+  font: 600 14px var(--sans);
+  cursor: pointer;
+  transition:
+    color 160ms ease,
+    background-color 160ms ease;
+}
+
+.text-button:hover:not(:disabled) {
+  background: var(--accent-bg);
+  color: var(--accent);
+}
+
+.text-button:focus-visible {
+  outline: 3px solid var(--accent-border);
+  outline-offset: 2px;
+}
+
+.text-button:disabled {
+  cursor: wait;
+  opacity: 0.7;
 }
 
 .auth-message {
