@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { User } from '@supabase/supabase-js'
-import Auth from './components/Auth'
+import Auth from './components/auth'
 import { supabase } from './supabaseClient'
 import './App.css'
 
