@@ -59,32 +59,70 @@ export default function CompleteProfile({ userId, onComplete }: CompleteProfileP
   }
 
   return (
-    <form onSubmit={handleSubmit}>
-      <h1>Finish registration</h1>
-      <input
-        type="text"
-        placeholder="Username"
-        value={username}
-        onChange={(e) => setUsername(e.target.value)}
-        required
-      />
-      <input
-        type="text"
-        placeholder="Full name"
-        value={fullName}
-        onChange={(e) => setFullName(e.target.value)}
-        required
-      />
-      <input
-        type="url"
-        placeholder="Website (optional)"
-        value={website}
-        onChange={(e) => setWebsite(e.target.value)}
-      />
-      {errorMsg && <p role="alert">{errorMsg}</p>}
-      <button type="submit" disabled={saving}>
-        {saving ? 'Saving...' : 'Save profile'}
-      </button>
-    </form>
+    <main className="screen-shell">
+      <form className="screen-card profile-form" onSubmit={handleSubmit}>
+        <div className="brand-lockup" aria-label="Student Portal">
+          <span className="brand-mark" aria-hidden="true">
+            S
+          </span>
+          <span>STUDENT PORTAL</span>
+        </div>
+        <p className="screen-kicker">One last step</p>
+        <h1 className="screen-title">Create your profile</h1>
+        <p className="screen-description">
+          Add a few details to finish setting up your student account.
+        </p>
+        <label className="field-label" htmlFor="username">
+          Username
+        </label>
+        <input
+          id="username"
+          className="inputField"
+          type="text"
+          placeholder="Choose a username"
+          value={username}
+          onChange={(e) => setUsername(e.target.value)}
+          autoComplete="username"
+          minLength={3}
+          required
+        />
+        <p className="field-hint">
+          At least 3 characters. Usernames must be unique.
+        </p>
+        <label className="field-label" htmlFor="full-name">
+          Full name
+        </label>
+        <input
+          id="full-name"
+          className="inputField"
+          type="text"
+          placeholder="Your full name"
+          value={fullName}
+          onChange={(e) => setFullName(e.target.value)}
+          autoComplete="name"
+          required
+        />
+        <label className="field-label" htmlFor="website">
+          Website <span className="optional-note">(optional)</span>
+        </label>
+        <input
+          id="website"
+          className="inputField"
+          type="url"
+          placeholder="https://example.com"
+          value={website}
+          onChange={(e) => setWebsite(e.target.value)}
+          autoComplete="url"
+        />
+        {errorMsg && (
+          <p className="auth-message auth-error" role="alert">
+            {errorMsg}
+          </p>
+        )}
+        <button className="button block" type="submit" disabled={saving}>
+          {saving ? 'Saving profile...' : 'Save profile'}
+        </button>
+      </form>
+    </main>
   )
 }

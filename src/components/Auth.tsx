@@ -31,23 +31,33 @@ export default function Auth() {
   }
 
   return (
-    <main className="auth-container" id="center">
-      <section className="auth-card" aria-labelledby="auth-title">
-        <h1 id="auth-title" className="header">
-          Supabase + React
+    <main className="screen-shell">
+      <section className="screen-card" aria-labelledby="auth-title">
+        <div className="brand-lockup" aria-label="Student Portal">
+          <span className="brand-mark" aria-hidden="true">
+            S
+          </span>
+          <span>STUDENT PORTAL</span>
+        </div>
+        <p className="screen-kicker">Welcome back</p>
+        <h1 id="auth-title" className="screen-title">
+          Sign in to your account
         </h1>
-        <p className="description">
-          Sign in with a magic link sent to your email.
+        <p className="screen-description">
+          Enter your email and we’ll send you a secure sign-in link. No password
+          needed.
         </p>
 
         <form className="auth-form" onSubmit={handleLogin}>
-          <label htmlFor="email">Email address</label>
+          <label className="field-label" htmlFor="email">
+            Email address
+          </label>
           <input
             id="email"
             className="inputField"
             type="email"
             name="email"
-            placeholder="you@example.com"
+            placeholder="name@example.com"
             value={email}
             required
             autoComplete="email"
@@ -69,6 +79,9 @@ export default function Auth() {
             {loading ? 'Sending link...' : 'Send magic link'}
           </button>
         </form>
+        <p className="screen-footer">
+          Secure, password-free access to your student account.
+        </p>
       </section>
     </main>
   )
