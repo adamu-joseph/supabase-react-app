@@ -45,3 +45,16 @@ export async function deleteCachedProfile(userId: string): Promise<void> {
   const db = await getDb()
   await db.delete('profiles', userId)
 }
+
+export async function clearAllLocalData(): Promise<void> {
+  const db = await getDb()
+  const storeNames = Array.from(db.objectStoreNames)
+  if (storeNames.length === 0) return
+
+  const tx = db.transaction(storeNames, 'readwrite')
+  for (const name of storeNames) {
+    await tx.objectStore(name).clear()
+  }
+  await tx.done
+}
+
