@@ -1,4 +1,5 @@
 import { openDB, type DBSchema, type IDBPDatabase } from 'idb'
+import { supabase } from './supabaseClient'
 
 export interface CachedProfile {
   id: string
@@ -9,12 +10,19 @@ export interface CachedProfile {
   updated_at: string
 }
 
+export type ProfileLoadResult =
+  | { status: 'ready'; profile: CachedProfile; stale: boolean }
+  | { status: 'needs-registration' }
+  | { status: 'offline-empty' }
+
 interface ProfileCacheSchema extends DBSchema {
   profiles: {
     key: string
     value: CachedProfile
   }
 }
+
+const PROFILE_COLUMNS = 'id, username, full_name, website, avatar_url, updated_at'
 
 let dbPromise: Promise<IDBPDatabase<ProfileCacheSchema>> | null = null
 
@@ -46,6 +54,42 @@ export async function deleteCachedProfile(userId: string): Promise<void> {
   await db.delete('profiles', userId)
 }
 
+export async function loadProfileForUser(userId: string): Promise<ProfileLoadResult> {
+  const cached = await readCachedProfile(userId)
+
+  if (!navigator.onLine) {
+    return cached
+      ? { status: 'ready', profile: cached, stale: true }
+      : { status: 'offline-empty' }
+  }
+
+  try {
+    const { data, error } = await supabase
+      .from('profiles')
+      .select(PROFILE_COLUMNS)
+      .eq('id', userId)
+      .maybeSingle()
+
+    if (error) {
+      return cached
+        ? { status: 'ready', profile: cached, stale: true }
+        : { status: 'offline-empty' }
+    }
+
+    if (!data) {
+      await deleteCachedProfile(userId)
+      return { status: 'needs-registration' }
+    }
+
+    await writeCachedProfile(data)
+    return { status: 'ready', profile: data, stale: false }
+  } catch {
+    return cached
+      ? { status: 'ready', profile: cached, stale: true }
+      : { status: 'offline-empty' }
+  }
+}
+
 export async function clearAllLocalData(): Promise<void> {
   const db = await getDb()
   const storeNames = Array.from(db.objectStoreNames)
@@ -57,4 +101,3 @@ export async function clearAllLocalData(): Promise<void> {
   }
   await tx.done
 }
-
