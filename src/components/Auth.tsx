@@ -1,8 +1,15 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { supabase } from '../supabaseClient'
 import { useTimedMessage } from '../useTimedMessage'
 
 type AuthMode = 'signin' | 'signup' | 'forgotPassword' | 'updatePassword'
+
+function isAuthMode(value: unknown): value is AuthMode {
+  return value === 'signin' ||
+    value === 'signup' ||
+    value === 'forgotPassword' ||
+    value === 'updatePassword'
+}
 
 interface AuthProps {
   initialMode?: AuthMode
@@ -20,6 +27,23 @@ export default function Auth({
   const [loading, setLoading] = useState(false)
   const [message, setMessage] = useTimedMessage()
   const [error, setError] = useTimedMessage()
+
+  useEffect(() => {
+    window.history.replaceState(
+      { ...(window.history.state ?? {}), authMode: initialMode },
+      ''
+    )
+
+    const handlePopState = (event: PopStateEvent) => {
+      const state = event.state as { authMode?: unknown } | null
+      setMode(isAuthMode(state?.authMode) ? state.authMode : initialMode)
+      setMessage('')
+      setError('')
+    }
+
+    window.addEventListener('popstate', handlePopState)
+    return () => window.removeEventListener('popstate', handlePopState)
+  }, [initialMode, setError, setMessage])
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
@@ -97,6 +121,10 @@ export default function Auth({
   }
 
   const switchMode = (nextMode: AuthMode) => {
+    window.history.pushState(
+      { ...(window.history.state ?? {}), authMode: nextMode },
+      ''
+    )
     setMode(nextMode)
     setMessage('')
     setError('')

@@ -8,28 +8,64 @@ import { clearAllLocalData } from './profileCache'
 import { supabase } from './supabaseClient'
 import './App.css'
 
+type AppView = 'dashboard' | 'profile' | 'account'
+
+function isAppView(value: unknown): value is AppView {
+  return value === 'dashboard' || value === 'profile' || value === 'account'
+}
+
+function readHistoryView(): AppView {
+  const state = window.history.state as { appView?: unknown } | null
+  return isAppView(state?.appView) ? state.appView : 'dashboard'
+}
+
 function App() {
   const [user, setUser] = useState<User | null>(null)
   const [authReady, setAuthReady] = useState(false)
-  const [view, setView] = useState<'dashboard' | 'profile' | 'account'>('dashboard')
+  const [view, setView] = useState<AppView>(readHistoryView)
   const [passwordRecovery, setPasswordRecovery] = useState(false)
   const [profileNotice, setProfileNotice] = useState('')
 
+  const navigateToView = useCallback((nextView: AppView) => {
+    if (nextView === view) return
+    window.history.pushState(
+      { ...(window.history.state ?? {}), appView: nextView },
+      ''
+    )
+    setView(nextView)
+  }, [view])
+
   const handleProfileSaved = useCallback((message: string) => {
     setProfileNotice(message)
-    setView('profile')
-  }, [])
+    navigateToView('profile')
+  }, [navigateToView])
   const dismissProfileNotice = useCallback(() => setProfileNotice(''), [])
   const goToDashboard = useCallback(() => {
     setProfileNotice('')
-    setView('dashboard')
-  }, [])
+    navigateToView('dashboard')
+  }, [navigateToView])
   const editProfile = useCallback(() => {
     setProfileNotice('')
-    setView('account')
-  }, [])
+    navigateToView('account')
+  }, [navigateToView])
 
   useEffect(() => {
+    const currentState = window.history.state as Record<string, unknown> | null
+    window.history.replaceState(
+      { ...(currentState ?? {}), appView: readHistoryView() },
+      ''
+    )
+
+    const handlePopState = (event: PopStateEvent) => {
+      const state = event.state as { appView?: unknown } | null
+      if (isAppView(state?.appView)) {
+        setView(state.appView)
+        if (state.appView !== 'profile') setProfileNotice('')
+      }
+    }
+
+    window.addEventListener('popstate', handlePopState)
+
     let active = true
 
     supabase.auth.getSession().then(({ data }) => {
@@ -55,6 +91,10 @@ function App() {
         setPasswordRecovery(false)
         setProfileNotice('')
         setView('dashboard')
+        window.history.replaceState(
+          { ...(window.history.state ?? {}), appView: 'dashboard' },
+          ''
+        )
         void clearAllLocalData()
       }
     })
@@ -62,6 +102,7 @@ function App() {
     return () => {
       active = false
       subscription.unsubscribe()
+      window.removeEventListener('popstate', handlePopState)
     }
   }, [])
 
@@ -101,8 +142,8 @@ function App() {
     return (
       <Dashboard
         user={user}
-        onViewProfile={() => setView('profile')}
-        onCompleteProfile={() => setView('account')}
+        onViewProfile={() => navigateToView('profile')}
+        onCompleteProfile={() => navigateToView('account')}
       />
     )
   }
@@ -125,7 +166,7 @@ function App() {
       user={user}
       onSignOut={signOut}
       onProfileSaved={handleProfileSaved}
-      onViewProfile={() => setView('profile')}
+      onViewProfile={() => navigateToView('profile')}
     />
   )
 }
