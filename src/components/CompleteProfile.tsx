@@ -1,6 +1,7 @@
 import { useState, type SubmitEvent } from 'react'
 import { supabase } from '../supabaseClient'
 import { writeCachedProfile, type CachedProfile } from '../profileCache'
+import { useTimedMessage } from '../useTimedMessage'
 
 interface CompleteProfileProps {
   userId: string
@@ -11,12 +12,12 @@ export default function CompleteProfile({ userId, onComplete }: CompleteProfileP
   const [username, setUsername] = useState('')
   const [fullName, setFullName] = useState('')
   const [website, setWebsite] = useState('')
-  const [errorMsg, setErrorMsg] = useState<string | null>(null)
+  const [errorMsg, setErrorMsg] = useTimedMessage()
   const [saving, setSaving] = useState(false)
 
   const handleSubmit = async (ev: SubmitEvent<HTMLFormElement>) => {
     ev.preventDefault()
-    setErrorMsg(null)
+    setErrorMsg('')
 
     const cleanUsername = username.trim()
     const cleanFullName = fullName.trim()

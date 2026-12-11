@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { supabase } from '../supabaseClient'
+import { useTimedMessage } from '../useTimedMessage'
 
 type AuthMode = 'signin' | 'signup' | 'forgotPassword' | 'updatePassword'
 
@@ -17,8 +18,8 @@ export default function Auth({
   const [password, setPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
   const [loading, setLoading] = useState(false)
-  const [message, setMessage] = useState('')
-  const [error, setError] = useState('')
+  const [message, setMessage] = useTimedMessage()
+  const [error, setError] = useTimedMessage()
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()

@@ -387,6 +387,22 @@
   margin: 18px 0 24px;
 }
 
+.profile-home-button {
+  min-width: 104px;
+  min-height: 48px;
+  justify-content: center;
+  gap: 8px;
+  margin-bottom: 24px;
+  border-color: var(--border);
+  background: var(--input-bg);
+  box-shadow: none;
+  color: var(--text-h);
+}
+
+.profile-home-button:hover:not(:disabled) {
+  color: var(--accent-foreground);
+}
+
 .profile-avatar {
   display: grid;
   width: 84px;
@@ -450,6 +466,43 @@
 
 .profile-details a {
   color: var(--accent);
+}
+
+.dashboard-card {
+  width: min(100%, 560px);
+}
+
+.dashboard-welcome {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.dashboard-avatar {
+  display: grid;
+  width: 112px;
+  height: 112px;
+  overflow: hidden;
+  place-items: center;
+  margin-bottom: 24px;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  background: var(--accent-bg);
+  color: var(--accent);
+  font-size: 32px;
+  font-weight: 700;
+}
+
+.dashboard-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.dashboard-message {
+  max-width: 390px;
+  margin-bottom: 18px;
 }
 
 .status-pill {
@@ -522,6 +575,16 @@
   .screen-card {
     border-radius: 16px;
     padding: 28px 22px;
+  }
+
+  .profile-screen .button,
+  .profile-screen .text-button {
+    min-height: 48px;
+  }
+
+  .profile-home-button {
+    width: 100%;
+    margin-bottom: 22px;
   }
 
   .brand-lockup {

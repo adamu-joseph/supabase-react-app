@@ -5,11 +5,15 @@ import {
   type ProfileLoadResult,
 } from '../profileCache'
 import { supabase } from '../supabaseClient'
+import { useTimedMessage } from '../useTimedMessage'
 
 interface ProfileProps {
   user: User
   onEdit: () => void
+  onBackToDashboard: () => void
   onSignOut: () => Promise<void>
+  notice: string
+  onNoticeDismiss: () => void
 }
 
 function getInitials(name: string) {
@@ -24,11 +28,18 @@ function getInitials(name: string) {
   )
 }
 
-export default function Profile({ user, onEdit, onSignOut }: ProfileProps) {
+export default function Profile({
+  user,
+  onEdit,
+  onBackToDashboard,
+  onSignOut,
+  notice,
+  onNoticeDismiss,
+}: ProfileProps) {
   const [profileState, setProfileState] = useState<ProfileLoadResult | null>(null)
   const [loadError, setLoadError] = useState('')
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null)
-  const [avatarError, setAvatarError] = useState('')
+  const [avatarError, setAvatarError] = useTimedMessage()
   const [retryCount, setRetryCount] = useState(0)
   const [signingOut, setSigningOut] = useState(false)
 
@@ -52,6 +63,13 @@ export default function Profile({ user, onEdit, onSignOut }: ProfileProps) {
       ignore = true
     }
   }, [user.id, retryCount])
+
+  useEffect(() => {
+    if (!notice || profileState?.status !== 'ready') return
+
+    const timeoutId = window.setTimeout(onNoticeDismiss, 4000)
+    return () => window.clearTimeout(timeoutId)
+  }, [notice, profileState?.status, onNoticeDismiss])
 
   useEffect(() => {
     if (profileState?.status === 'needs-registration') onEdit()
@@ -190,12 +208,26 @@ export default function Profile({ user, onEdit, onSignOut }: ProfileProps) {
   return (
     <main className="screen-shell">
       <section className="screen-card profile-screen" aria-labelledby="profile-title">
+        <button
+          className="button profile-home-button"
+          type="button"
+          onClick={onBackToDashboard}
+        >
+          <span aria-hidden="true">←</span>
+          Home
+        </button>
+
         <div className="brand-lockup" aria-label="Student Portal">
           <span className="brand-mark" aria-hidden="true">S</span>
           <span>STUDENT PORTAL</span>
         </div>
 
         <p className="screen-kicker">Your profile</p>
+        {notice && (
+          <p className="auth-message" role="status">
+            {notice}
+          </p>
+        )}
         <div className="profile-summary">
           <div className="profile-avatar">
             {avatarUrl ? (
