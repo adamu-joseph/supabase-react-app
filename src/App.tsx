@@ -1,7 +1,9 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import type { User } from '@supabase/supabase-js'
 import Account from './components/Account'
 import Auth from './components/Auth'
+import Dashboard from './components/Dashboard'
+import Profile from './components/Profile'
 import { clearAllLocalData } from './profileCache'
 import { supabase } from './supabaseClient'
 import './App.css'
@@ -9,6 +11,23 @@ import './App.css'
 function App() {
   const [user, setUser] = useState<User | null>(null)
   const [authReady, setAuthReady] = useState(false)
+  const [view, setView] = useState<'dashboard' | 'profile' | 'account'>('dashboard')
+  const [passwordRecovery, setPasswordRecovery] = useState(false)
+  const [profileNotice, setProfileNotice] = useState('')
+
+  const handleProfileSaved = useCallback((message: string) => {
+    setProfileNotice(message)
+    setView('profile')
+  }, [])
+  const dismissProfileNotice = useCallback(() => setProfileNotice(''), [])
+  const goToDashboard = useCallback(() => {
+    setProfileNotice('')
+    setView('dashboard')
+  }, [])
+  const editProfile = useCallback(() => {
+    setProfileNotice('')
+    setView('account')
+  }, [])
 
   useEffect(() => {
     let active = true
@@ -31,7 +50,11 @@ function App() {
     } = supabase.auth.onAuthStateChange((event, session) => {
       setUser(session?.user ?? null)
       setAuthReady(true)
+      if (event === 'PASSWORD_RECOVERY') setPasswordRecovery(true)
       if (event === 'SIGNED_OUT') {
+        setPasswordRecovery(false)
+        setProfileNotice('')
+        setView('dashboard')
         void clearAllLocalData()
       }
     })
@@ -46,6 +69,7 @@ function App() {
     await clearAllLocalData()
     await supabase.auth.signOut({ scope: 'local' })
     setUser(null)
+    setPasswordRecovery(false)
   }
 
   if (!authReady) {
@@ -59,11 +83,51 @@ function App() {
     )
   }
 
+  if (passwordRecovery && user) {
+    return (
+      <Auth
+        key="password-recovery"
+        initialMode="updatePassword"
+        onPasswordUpdated={() => setPasswordRecovery(false)}
+      />
+    )
+  }
+
   if (!user) {
     return <Auth />
   }
 
-  return <Account user={user} onSignOut={signOut} />
+  if (view === 'dashboard') {
+    return (
+      <Dashboard
+        user={user}
+        onViewProfile={() => setView('profile')}
+        onCompleteProfile={() => setView('account')}
+      />
+    )
+  }
+
+  if (view === 'profile') {
+    return (
+      <Profile
+        user={user}
+        onEdit={editProfile}
+        onBackToDashboard={goToDashboard}
+        onSignOut={signOut}
+        notice={profileNotice}
+        onNoticeDismiss={dismissProfileNotice}
+      />
+    )
+  }
+
+  return (
+    <Account
+      user={user}
+      onSignOut={signOut}
+      onProfileSaved={handleProfileSaved}
+      onViewProfile={() => setView('profile')}
+    />
+  )
 }
 
 export default App

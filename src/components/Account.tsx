@@ -9,17 +9,25 @@ import {
   writeCachedProfile,
 } from '../profileCache'
 import { supabase } from '../supabaseClient'
+import { useTimedMessage } from '../useTimedMessage'
 
 interface AccountProps {
   user: User
   onSignOut: () => Promise<void>
+  onProfileSaved: (message: string) => void
+  onViewProfile?: () => void
 }
 
 function getErrorMessage(error: unknown) {
   return error instanceof Error ? error.message : 'Something went wrong.'
 }
 
-export default function Account({ user, onSignOut }: AccountProps) {
+export default function Account({
+  user,
+  onSignOut,
+  onProfileSaved,
+  onViewProfile,
+}: AccountProps) {
   const [profileState, setProfileState] = useState<ProfileLoadResult | null>(null)
   const [loadError, setLoadError] = useState('')
   const [retryCount, setRetryCount] = useState(0)
@@ -28,8 +36,7 @@ export default function Account({ user, onSignOut }: AccountProps) {
   const [website, setWebsite] = useState('')
   const [saving, setSaving] = useState(false)
   const [signingOut, setSigningOut] = useState(false)
-  const [formError, setFormError] = useState('')
-  const [message, setMessage] = useState('')
+  const [formError, setFormError] = useTimedMessage()
 
   useEffect(() => {
     let ignore = false
@@ -65,7 +72,6 @@ export default function Account({ user, onSignOut }: AccountProps) {
   const handleSave = async (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault()
     setFormError('')
-    setMessage('')
 
     if (profileState?.status !== 'ready' || profileState.stale) return
 
@@ -81,6 +87,7 @@ export default function Account({ user, onSignOut }: AccountProps) {
     }
 
     setSaving(true)
+    let savedMessage = ''
     try {
       const { data, error } = await supabase
         .from('profiles')
@@ -106,17 +113,18 @@ export default function Account({ user, onSignOut }: AccountProps) {
       handleProfileUpdated(data)
       try {
         await writeCachedProfile(data)
-        setMessage('Your profile has been saved.')
+        savedMessage = 'Your profile has been saved.'
       } catch (cacheError: unknown) {
-        setMessage(
+        savedMessage =
           `Your profile was saved, but could not be cached for offline use: ${getErrorMessage(cacheError)}`
-        )
       }
     } catch (error: unknown) {
       setFormError(`Could not save your profile: ${getErrorMessage(error)}`)
     } finally {
       setSaving(false)
     }
+
+    if (savedMessage) onProfileSaved(savedMessage)
   }
 
   const handleSignOut = async () => {
@@ -234,7 +242,7 @@ export default function Account({ user, onSignOut }: AccountProps) {
         </div>
         <p className="screen-kicker">Your account</p>
         <h1 id="account-title" className="screen-title">
-          Welcome, {profileState.profile.full_name}
+          {profileState.profile.full_name}
         </h1>
         <Avatar
           profile={profileState.profile}
@@ -296,11 +304,6 @@ export default function Account({ user, onSignOut }: AccountProps) {
               {formError}
             </p>
           )}
-          {message && (
-            <p className="auth-message" role="status">
-              {message}
-            </p>
-          )}
           <button
             className="button block"
             type="submit"
@@ -312,6 +315,15 @@ export default function Account({ user, onSignOut }: AccountProps) {
         <p className="status-pill" role="status">
           {profileState.stale ? 'Saved profile' : 'Signed in'}
         </p>
+        {onViewProfile && (
+          <button
+            className="text-button"
+            type="button"
+            onClick={onViewProfile}
+          >
+            Back to profile
+          </button>
+        )}
         <button
           className="text-button"
           type="button"

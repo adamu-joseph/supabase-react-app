@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ChangeEvent } from 'react'
 import type { CachedProfile } from '../profileCache'
 import { writeCachedProfile } from '../profileCache'
 import { supabase } from '../supabaseClient'
+import { useTimedMessage } from '../useTimedMessage'
 
 interface AvatarProps {
   profile: CachedProfile
@@ -44,8 +45,8 @@ export default function Avatar({
   const [imageUrl, setImageUrl] = useState<string | null>(null)
   const [imageLoading, setImageLoading] = useState(false)
   const [uploading, setUploading] = useState(false)
-  const [message, setMessage] = useState('')
-  const [error, setError] = useState('')
+  const [message, setMessage] = useTimedMessage()
+  const [error, setError] = useTimedMessage()
 
   useEffect(() => {
     let cancelled = false
