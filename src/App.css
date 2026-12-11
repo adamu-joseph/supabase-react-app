@@ -252,6 +252,26 @@
   text-align: center;
 }
 
+.auth-mode-button {
+  border: 0;
+  background: transparent;
+  color: var(--accent);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.auth-mode-button:hover {
+  color: var(--accent-hover);
+  text-decoration: underline;
+}
+
+.auth-mode-button:focus-visible {
+  border-radius: 3px;
+  outline: 2px solid var(--accent-border);
+  outline-offset: 3px;
+}
+
 .account-details {
   display: grid;
   gap: 8px;
@@ -351,6 +371,78 @@
   overflow-wrap: anywhere;
   color: var(--text-h);
   font-size: 14px;
+}
+
+.profile-summary {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  margin: 18px 0 24px;
+}
+
+.profile-avatar {
+  display: grid;
+  width: 84px;
+  height: 84px;
+  flex: 0 0 84px;
+  overflow: hidden;
+  place-items: center;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  background: var(--accent-bg);
+  color: var(--accent);
+  font-size: 24px;
+  font-weight: 700;
+}
+
+.profile-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.profile-username {
+  margin-top: 4px;
+  color: var(--text-muted);
+  font-size: 14px;
+}
+
+.profile-details {
+  display: grid;
+  gap: 0;
+  margin: 0 0 20px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--input-bg);
+}
+
+.profile-details div {
+  display: grid;
+  gap: 4px;
+  padding: 14px 16px;
+}
+
+.profile-details div + div {
+  border-top: 1px solid var(--border);
+}
+
+.profile-details dt {
+  color: var(--text-muted);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.profile-details dd {
+  overflow-wrap: anywhere;
+  margin: 0;
+  color: var(--text-h);
+  font-size: 14px;
+}
+
+.profile-details a {
+  color: var(--accent);
 }
 
 .status-pill {

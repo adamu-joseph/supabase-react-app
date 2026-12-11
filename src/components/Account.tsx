@@ -13,13 +13,14 @@ import { supabase } from '../supabaseClient'
 interface AccountProps {
   user: User
   onSignOut: () => Promise<void>
+  onViewProfile?: () => void
 }
 
 function getErrorMessage(error: unknown) {
   return error instanceof Error ? error.message : 'Something went wrong.'
 }
 
-export default function Account({ user, onSignOut }: AccountProps) {
+export default function Account({ user, onSignOut, onViewProfile }: AccountProps) {
   const [profileState, setProfileState] = useState<ProfileLoadResult | null>(null)
   const [loadError, setLoadError] = useState('')
   const [retryCount, setRetryCount] = useState(0)
@@ -234,7 +235,7 @@ export default function Account({ user, onSignOut }: AccountProps) {
         </div>
         <p className="screen-kicker">Your account</p>
         <h1 id="account-title" className="screen-title">
-          Welcome, {profileState.profile.full_name}
+          {profileState.profile.full_name}
         </h1>
         <Avatar
           profile={profileState.profile}
@@ -312,6 +313,15 @@ export default function Account({ user, onSignOut }: AccountProps) {
         <p className="status-pill" role="status">
           {profileState.stale ? 'Saved profile' : 'Signed in'}
         </p>
+        {onViewProfile && (
+          <button
+            className="text-button"
+            type="button"
+            onClick={onViewProfile}
+          >
+            Back to profile
+          </button>
+        )}
         <button
           className="text-button"
           type="button"

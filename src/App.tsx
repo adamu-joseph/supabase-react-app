@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import type { User } from '@supabase/supabase-js'
 import Account from './components/Account'
 import Auth from './components/Auth'
+import Profile from './components/Profile'
 import { clearAllLocalData } from './profileCache'
 import { supabase } from './supabaseClient'
 import './App.css'
@@ -9,6 +10,7 @@ import './App.css'
 function App() {
   const [user, setUser] = useState<User | null>(null)
   const [authReady, setAuthReady] = useState(false)
+  const [view, setView] = useState<'profile' | 'account'>('profile')
 
   useEffect(() => {
     let active = true
@@ -63,7 +65,23 @@ function App() {
     return <Auth />
   }
 
-  return <Account user={user} onSignOut={signOut} />
+  if (view === 'profile') {
+    return (
+      <Profile
+        user={user}
+        onEdit={() => setView('account')}
+        onSignOut={signOut}
+      />
+    )
+  }
+
+  return (
+    <Account
+      user={user}
+      onSignOut={signOut}
+      onViewProfile={() => setView('profile')}
+    />
+  )
 }
 
 export default App
