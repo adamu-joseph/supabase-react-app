@@ -1,8 +1,18 @@
 import { useState, type FormEvent } from 'react'
 import { supabase } from '../supabaseClient'
 
-export default function Auth() {
-  const [mode, setMode] = useState<'signin' | 'signup'>('signin')
+type AuthMode = 'signin' | 'signup' | 'forgotPassword' | 'updatePassword'
+
+interface AuthProps {
+  initialMode?: AuthMode
+  onPasswordUpdated?: () => void
+}
+
+export default function Auth({
+  initialMode = 'signin',
+  onPasswordUpdated,
+}: AuthProps) {
+  const [mode, setMode] = useState<AuthMode>(initialMode)
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
@@ -15,7 +25,10 @@ export default function Auth() {
     setMessage('')
     setError('')
 
-    if (mode === 'signup' && password !== confirmPassword) {
+    if (
+      (mode === 'signup' || mode === 'updatePassword') &&
+      password !== confirmPassword
+    ) {
       setError('Passwords do not match.')
       return
     }
@@ -29,7 +42,7 @@ export default function Auth() {
         })
 
         if (signInError) setError(signInError.message)
-      } else {
+      } else if (mode === 'signup') {
         const { data, error: signUpError } = await supabase.auth.signUp({
           email: email.trim(),
           password,
@@ -47,6 +60,29 @@ export default function Auth() {
           setPassword('')
           setConfirmPassword('')
         }
+      } else if (mode === 'forgotPassword') {
+        const { error: resetError } = await supabase.auth.resetPasswordForEmail(
+          email.trim(),
+          { redirectTo: window.location.origin }
+        )
+
+        if (resetError) {
+          setError(resetError.message)
+        } else {
+          setMessage(
+            'If an account exists for this email, you’ll receive a password reset link shortly.'
+          )
+        }
+      } else {
+        const { error: updateError } = await supabase.auth.updateUser({
+          password,
+        })
+
+        if (updateError) {
+          setError(updateError.message)
+        } else {
+          onPasswordUpdated?.()
+        }
       }
     } catch (submitError: unknown) {
       setError(
@@ -59,8 +95,8 @@ export default function Auth() {
     }
   }
 
-  const switchMode = () => {
-    setMode((currentMode) => currentMode === 'signin' ? 'signup' : 'signin')
+  const switchMode = (nextMode: AuthMode) => {
+    setMode(nextMode)
     setMessage('')
     setError('')
     setPassword('')
@@ -68,6 +104,10 @@ export default function Auth() {
   }
 
   const isSignup = mode === 'signup'
+  const isForgotPassword = mode === 'forgotPassword'
+  const isUpdatePassword = mode === 'updatePassword'
+  const needsPassword = !isForgotPassword
+  const needsEmail = !isUpdatePassword
 
   return (
     <main className="screen-shell">
@@ -78,48 +118,74 @@ export default function Auth() {
           </span>
           <span>STUDENT PORTAL</span>
         </div>
-        <p className="screen-kicker">{isSignup ? 'Get started' : 'Welcome back'}</p>
+        <p className="screen-kicker">
+          {isSignup
+            ? 'Get started'
+            : isForgotPassword
+              ? 'Account recovery'
+              : isUpdatePassword
+                ? 'Secure your account'
+                : 'Welcome back'}
+        </p>
         <h1 id="auth-title" className="screen-title">
-          {isSignup ? 'Create your account' : 'Sign in to your account'}
+          {isSignup
+            ? 'Create your account'
+            : isForgotPassword
+              ? 'Reset your password'
+              : isUpdatePassword
+                ? 'Set a new password'
+                : 'Sign in to your account'}
         </h1>
         <p className="screen-description">
           {isSignup
             ? 'Create an account to get started.'
-            : 'Enter your email and password.'}
+            : isForgotPassword
+              ? 'Enter your email and we’ll send you a secure password reset link.'
+              : isUpdatePassword
+                ? 'Choose a new password for your account.'
+                : 'Enter your email and password.'}
         </p>
 
         <form className="auth-form" onSubmit={handleSubmit}>
-          <label className="field-label" htmlFor="email">
-            Email address
-          </label>
-          <input
-            id="email"
-            className="inputField"
-            type="email"
-            name="email"
-            placeholder="name@example.com"
-            value={email}
-            required
-            autoComplete="email"
-            onChange={(event) => setEmail(event.target.value)}
-          />
-          
-          <label className="field-label" htmlFor="password">
-            Password
-          </label>
-          <input
-            id="password"
-            className="inputField"
-            type="password"
-            name="password"
-            placeholder="Enter your password"
-            value={password}
-            required
-            autoComplete={isSignup ? 'new-password' : 'current-password'}
-            onChange={(event) => setPassword(event.target.value)}
-          />
+          {needsEmail && (
+            <>
+              <label className="field-label" htmlFor="email">
+                Email address
+              </label>
+              <input
+                id="email"
+                className="inputField"
+                type="email"
+                name="email"
+                placeholder="name@example.com"
+                value={email}
+                required
+                autoComplete="email"
+                onChange={(event) => setEmail(event.target.value)}
+              />
+            </>
+          )}
 
-          {isSignup && (
+          {needsPassword && (
+            <>
+              <label className="field-label" htmlFor="password">
+                {isUpdatePassword ? 'New password' : 'Password'}
+              </label>
+              <input
+                id="password"
+                className="inputField"
+                type="password"
+                name="password"
+                placeholder={isUpdatePassword ? 'Enter a new password' : 'Enter your password'}
+                value={password}
+                required
+                autoComplete={isSignup || isUpdatePassword ? 'new-password' : 'current-password'}
+                onChange={(event) => setPassword(event.target.value)}
+              />
+            </>
+          )}
+
+          {(isSignup || isUpdatePassword) && (
             <>
               <label className="field-label" htmlFor="confirm-password">
                 Confirm password
@@ -151,21 +217,49 @@ export default function Auth() {
 
           <button className="button block" type="submit" disabled={loading}>
             {loading
-              ? isSignup ? 'Creating account...' : 'Signing in...'
-              : isSignup ? 'Sign up' : 'Sign in'}
+              ? isSignup
+                ? 'Creating account...'
+                : isForgotPassword
+                  ? 'Sending reset link...'
+                  : isUpdatePassword
+                    ? 'Updating password...'
+                    : 'Signing in...'
+              : isSignup
+                ? 'Sign up'
+                : isForgotPassword
+                  ? 'Send reset link'
+                  : isUpdatePassword
+                    ? 'Update password'
+                    : 'Sign in'}
           </button>
         </form>
-        <p className="screen-footer" id="auth-mode-prompt">
-          {isSignup ? 'Already have an account? ' : 'Don’t have an account? '}
+
+        {mode === 'signin' && (
           <button
-            className="auth-mode-button"
+            className="auth-mode-button auth-forgot-button"
             type="button"
-            aria-describedby="auth-mode-prompt"
-            onClick={switchMode}
+            onClick={() => switchMode('forgotPassword')}
           >
-            {isSignup ? 'Sign in' : 'Sign up'}
+            Forgot password?
           </button>
-        </p>
+        )}
+
+        {!isUpdatePassword && (
+          <p className="screen-footer">
+            {isSignup
+              ? 'Already have an account? '
+              : isForgotPassword
+                ? 'Remembered your password? '
+                : 'Don’t have an account? '}
+            <button
+              className="auth-mode-button"
+              type="button"
+              onClick={() => switchMode(isSignup || isForgotPassword ? 'signin' : 'signup')}
+            >
+              {isSignup || isForgotPassword ? 'Sign in' : 'Sign up'}
+            </button>
+          </p>
+        )}
       </section>
     </main>
   )

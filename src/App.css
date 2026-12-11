@@ -272,6 +272,13 @@
   outline-offset: 3px;
 }
 
+.auth-forgot-button {
+  display: block;
+  margin: 12px 0 0 auto;
+  padding: 4px 0;
+  font-size: 13px;
+}
+
 .account-details {
   display: grid;
   gap: 8px;

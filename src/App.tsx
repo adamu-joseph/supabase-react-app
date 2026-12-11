@@ -11,6 +11,7 @@ function App() {
   const [user, setUser] = useState<User | null>(null)
   const [authReady, setAuthReady] = useState(false)
   const [view, setView] = useState<'profile' | 'account'>('profile')
+  const [passwordRecovery, setPasswordRecovery] = useState(false)
 
   useEffect(() => {
     let active = true
@@ -33,7 +34,9 @@ function App() {
     } = supabase.auth.onAuthStateChange((event, session) => {
       setUser(session?.user ?? null)
       setAuthReady(true)
+      if (event === 'PASSWORD_RECOVERY') setPasswordRecovery(true)
       if (event === 'SIGNED_OUT') {
+        setPasswordRecovery(false)
         void clearAllLocalData()
       }
     })
@@ -48,6 +51,7 @@ function App() {
     await clearAllLocalData()
     await supabase.auth.signOut({ scope: 'local' })
     setUser(null)
+    setPasswordRecovery(false)
   }
 
   if (!authReady) {
@@ -58,6 +62,16 @@ function App() {
           <p className="loading-label">Checking your session...</p>
         </section>
       </main>
+    )
+  }
+
+  if (passwordRecovery && user) {
+    return (
+      <Auth
+        key="password-recovery"
+        initialMode="updatePassword"
+        onPasswordUpdated={() => setPasswordRecovery(false)}
+      />
     )
   }
 
