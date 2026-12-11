@@ -1,23 +1,36 @@
 # Build a User Management App with React
 
-This project builds a user management app with React and Supabase. Users can sign up and then update their account with public profile information, including a profile image.
+This project builds a full-stack account management app with React, typescript, vite and Supabase.
+Users can :
+- create account
+- sign in
+- recover or update password
+- complete profile
+- manage personal information
+- update profile
 
 ## Features
 
 This app demonstrates how to use:
 
-- User signups using Supabase Authentication
-- User avatar images using Supabase Storage
-- Public profiles restricted with Row Level Security
+- Supabase Postres Database, Authentication, Storage and Realtime
+- Row Level Security
 - Frontend using React [Vite]
+- CI/CD
+
+Key Designs:
+
+- Implemented navigation between the dashboard, profile page and account settings.
+- Includes browser history support.
+- Handles loading, offline, validation and error states to give users clear feedback.
 
 ## Technologies Used
 
 - **Frontend:**
   - React [Vite] - Fast React development toolchain
-  - Supabase - For user management and data syncing
+  - Typescript - functions and code logic
 - **Backend:**
-  - Supabase - Hosted Postgres database with RESTful API
+  - Supabase - For user management, data syncing, Hosted Postgres database with RESTful API and authentication.
 
 ## Getting Started
 
