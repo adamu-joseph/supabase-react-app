@@ -23,6 +23,7 @@ Key Designs:
 - Implemented navigation between the dashboard, profile page and account settings.
 - Includes browser history support.
 - Handles loading, offline, validation and error states to give users clear feedback.
+- CI/CD workflows that install dependencies, perform strict TypeScript type-checking, build the project, and deploy successful production builds to Cloudflare Pages.
 
 ## Technologies Used
 
@@ -31,6 +32,10 @@ Key Designs:
   - Typescript - functions and code logic
 - **Backend:**
   - Supabase - For user management, data syncing, Hosted Postgres database with RESTful API and authentication.
+
+## Live Website
+
+> Get the live website at [Superdb](superdb.pages.dev)
 
 ## Getting Started
 
