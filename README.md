@@ -35,7 +35,7 @@ Key Designs:
 
 ## Live Website
 
-> Get the live website at [Superdb](superdb.pages.dev)
+> Get the live website at [Superdb](https://superdb.pages.dev)
 
 ## Getting Started
 
@@ -131,38 +131,85 @@ Update `src/index.css` to style the app.
 
 ## Application Structure
 
-### Authentication Component (`src/components/Auth.tsx`)
+### Main Application (`src/App.tsx`)
 
-Handles user login with Magic Links - users can sign in with their email without passwords:
+The root component manages the authenticated user, session initialization,
+password-recovery state, navigation, and the active application screen. It
+synchronizes with Supabase authentication state changes and supports
+browser-history navigation between the dashboard, profile, and account screens.
 
-### Avatar Upload Component (`src/components/Avatar.tsx`)
+### Authentication (`src/components/Auth.tsx`)
 
-Manages profile photo uploads using Supabase Storage:
+Handles email and password authentication and account recovery:
 
-- Downloads existing avatar images
-- Handles file uploads to the `avatars` bucket
-- Provides visual feedback during upload
+- Signs users in or creates new accounts
+- Confirms matching passwords during signup and password updates
+- Sends password-reset emails
+- Handles password-recovery mode
+- Displays loading, success, and validation feedback
 
-See the full component in [`src/components/Avatar.tsx`](src/components/Avatar.tsx).
+### Dashboard (`src/components/Dashboard.tsx`)
 
-### Account Management Component (`src/components/Account.tsx`)
+Displays the signed-in user's dashboard, live or cached profile data, and
+profile picture. It redirects users who do not yet have a profile to the
+profile-completion screen.
 
-Allows users to view and edit their profile:
+### Profile Completion (`src/components/CompleteProfile.tsx`)
 
-- Fetches user profile data from the `profiles` table
-- Updates profile information (username, website, avatar)
-- Displays the current user's email
-- Provides sign-out functionality
+Creates a user's first profile row in the `profiles` table after signup. It
+collects a username, full name, and optional website while validating required
+fields and unique usernames.
 
-Key features:
+### Profile View (`src/components/Profile.tsx`)
 
-- Uses the `user` prop (not `session`) passed from the parent component
-- Implements proper cleanup with the `ignore` flag to prevent race conditions
-- Updates profile data with `upsert` to handle both inserts and updates
+Displays the user's email, username, full name, website, and profile picture.
+It provides navigation to edit the account or return to the dashboard and
+supports sign-out.
 
-See the full component in [`src/components/Account.tsx`](src/components/Account.tsx).
+### Account Management (`src/components/Account.tsx`)
 
-### Main App Component (`src/App.tsx`)
+Allows users to view and edit their existing profile:
+
+- Loads live or cached profile data
+- Updates username, full name, and website
+- Validates required fields and duplicate usernames
+- Shows stale/offline profile states
+- Provides retry and sign-out actions
+- Prevents updates when the profile is only a cached stale copy
+
+Profile loading uses an `ignore` flag to prevent stale asynchronous responses
+from updating the component after it unmounts or the user changes.
+
+### Avatar Upload (`src/components/Avatar.tsx`)
+
+Manages profile-photo uploads through Supabase Storage:
+
+- Accepts AVIF, GIF, JPEG, PNG, and WebP images up to 5 MB
+- Uploads files to `<user-id>/<random-filename>` in the `avatars` bucket
+- Downloads private storage objects for display
+- Validates that stored avatar paths belong to the current user
+- Updates the profile's `avatar_url`
+- Removes obsolete owned avatars and cleans up failed uploads
+- Updates the local profile cache
+
+### Profile Cache (`src/profileCache.ts`)
+
+Provides offline profile support using IndexedDB through the `idb` package:
+
+- Stores profiles in the `study-app-db` database
+- Reads and writes profile records by user ID
+- Returns cached stale data when the network is unavailable or a request fails
+- Detects missing profiles and directs the user to profile setup
+- Clears local cached data when the user signs out
+
+### Support Modules
+
+- `src/supabaseClient.ts` creates the Supabase client from
+  `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY`.
+- `src/useTimedMessage.ts` provides temporary success and error state that
+  clears after four seconds.
+- `src/main.tsx` mounts the React application.
+- `src/App.css` and `src/index.css` contain application and global styles.
 
 ## Understanding Row Level Security
 
