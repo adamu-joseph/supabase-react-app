@@ -141,11 +141,11 @@ export default function Auth({
   return (
     <main className="screen-shell">
       <section className="screen-card" aria-labelledby="auth-title">
-        <div className="brand-lockup" aria-label="Student Portal">
+        <div className="brand-lockup" aria-label="Superdb – Student Grade Prediction System">
           <span className="brand-mark" aria-hidden="true">
             S
           </span>
-          <span>STUDENT PORTAL</span>
+          <span>Superdb · Grade Prediction</span>
         </div>
         <p className="screen-kicker">
           {isSignup

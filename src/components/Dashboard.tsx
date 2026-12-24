@@ -1,14 +1,31 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import type { User } from '@supabase/supabase-js'
 import {
   loadProfileForUser,
   type ProfileLoadResult,
 } from '../profileCache'
+import {
+  computePredictionStats,
+  listPredictionsForUser,
+} from '../services/predictionHistoryService'
+import {
+  checkPredictionApiStatus,
+  getConfiguredPredictionApiUrl,
+} from '../services/predictionService'
 import { supabase } from '../supabaseClient'
+import type {
+  PredictionApiStatus,
+  PredictionHistoryRecord,
+} from '../types/prediction'
+import { resolveLetterGrade } from '../utils/grade'
 import { useTimedMessage } from '../useTimedMessage'
+import { ArrowRightIcon, RefreshIcon } from './Icons'
 
 interface DashboardProps {
   user: User
+  onNewPrediction: () => void
+  onViewHistory: () => void
+  onViewRecord: (record: PredictionHistoryRecord) => void
   onViewProfile: () => void
   onCompleteProfile: () => void
 }
@@ -25,8 +42,38 @@ function getInitials(name: string) {
   )
 }
 
+function formatDate(iso: string) {
+  const date = new Date(iso)
+  if (Number.isNaN(date.getTime())) return iso
+  return date.toLocaleString(undefined, {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  })
+}
+
+function getConnectionLabel(state: PredictionApiStatus['state']): string {
+  switch (state) {
+    case 'reachable':
+      return 'Reachable'
+    case 'configured':
+      return 'Configured (unverified)'
+    case 'checking':
+      return 'Checking...'
+    case 'unavailable':
+      return 'Unavailable'
+    default:
+      return 'Not configured'
+  }
+}
+
 export default function Dashboard({
   user,
+  onNewPrediction,
+  onViewHistory,
+  onViewRecord,
   onViewProfile,
   onCompleteProfile,
 }: DashboardProps) {
@@ -35,6 +82,22 @@ export default function Dashboard({
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null)
   const [avatarError, setAvatarError] = useTimedMessage()
   const [retryCount, setRetryCount] = useState(0)
+
+  const [predictions, setPredictions] = useState<PredictionHistoryRecord[]>([])
+  const [historyLoading, setHistoryLoading] = useState(true)
+  const [historyError, setHistoryError] = useState('')
+
+  const [apiStatus, setApiStatus] = useState<PredictionApiStatus>(() => {
+    const endpoint = getConfiguredPredictionApiUrl()
+    return {
+      state: endpoint ? 'configured' : 'unconfigured',
+      endpoint,
+      message: endpoint
+        ? 'Endpoint URL is set. Run a connectivity check to verify reachability.'
+        : 'Set VITE_PREDICTION_API_URL to your deployed HTTPS ML model endpoint to enable predictions.',
+      checkedAt: null,
+    }
+  })
 
   useEffect(() => {
     let ignore = false
@@ -106,125 +169,327 @@ export default function Dashboard({
       cancelled = true
       if (objectUrl) URL.revokeObjectURL(objectUrl)
     }
-  }, [profileState])
+  }, [profileState, setAvatarError])
+
+  const loadHistory = useCallback(async () => {
+    setHistoryLoading(true)
+    setHistoryError('')
+    try {
+      const records = await listPredictionsForUser(user.id)
+      setPredictions(records)
+    } catch (error: unknown) {
+      setHistoryError(
+        error instanceof Error
+          ? error.message
+          : 'Could not load recent predictions.'
+      )
+    } finally {
+      setHistoryLoading(false)
+    }
+  }, [user.id])
+
+  useEffect(() => {
+    void loadHistory()
+  }, [loadHistory])
+
+  const handleCheckConnection = async () => {
+    setApiStatus((prev) => ({ ...prev, state: 'checking' }))
+    const status = await checkPredictionApiStatus()
+    setApiStatus(status)
+  }
 
   if (loadError) {
     return (
-      <main className="screen-shell">
-        <section className="screen-card" aria-labelledby="dashboard-error-title">
-          <div className="brand-lockup" aria-label="Student Portal">
-            <span className="brand-mark" aria-hidden="true">S</span>
-            <span>STUDENT PORTAL</span>
-          </div>
-          <p className="screen-kicker">Dashboard</p>
-          <h1 id="dashboard-error-title" className="screen-title">
-            Could not load your dashboard
-          </h1>
-          <p className="screen-description">{loadError}</p>
-          <button
-            className="button block"
-            type="button"
-            onClick={() => setRetryCount((count) => count + 1)}
-          >
-            Try again
-          </button>
-        </section>
-      </main>
+      <div className="panel panel-narrow">
+        <p className="screen-kicker">Dashboard</p>
+        <h1 className="page-title">Could not load your dashboard</h1>
+        <p className="screen-description">{loadError}</p>
+        <button
+          className="button"
+          type="button"
+          onClick={() => setRetryCount((count) => count + 1)}
+        >
+          Try again
+        </button>
+      </div>
     )
   }
 
   if (!profileState || profileState.status === 'needs-registration') {
     return (
-      <main className="screen-shell">
-        <section className="screen-card loading-card" aria-live="polite">
-          <span className="loading-spinner" aria-hidden="true" />
-          <p className="loading-label">
-            {profileState ? 'Taking you to profile setup...' : 'Loading your dashboard...'}
-          </p>
-        </section>
-      </main>
+      <div className="panel">
+        <div className="skeleton-stack" aria-live="polite">
+          <div className="skeleton-line is-short" />
+          <div className="skeleton-line is-tall" />
+          <div className="skeleton-line" />
+        </div>
+      </div>
     )
   }
 
   if (profileState.status === 'offline-empty') {
     return (
-      <main className="screen-shell">
-        <section className="screen-card" aria-labelledby="dashboard-offline-title">
-          <div className="brand-lockup" aria-label="Student Portal">
-            <span className="brand-mark" aria-hidden="true">S</span>
-            <span>STUDENT PORTAL</span>
-          </div>
-          <p className="screen-kicker">Connection needed</p>
-          <h1 id="dashboard-offline-title" className="screen-title">
-            Your dashboard is unavailable offline
-          </h1>
-          <p className="screen-description">
-            Reconnect to load your profile and dashboard.
-          </p>
-          <button
-            className="button block"
-            type="button"
-            onClick={() => setRetryCount((count) => count + 1)}
-          >
-            Try again
-          </button>
-        </section>
-      </main>
+      <div className="panel panel-narrow">
+        <p className="screen-kicker">Connection needed</p>
+        <h1 className="page-title">Your dashboard is unavailable offline</h1>
+        <p className="screen-description">
+          Reconnect to load your saved profile and prediction dashboard.
+        </p>
+        <button
+          className="button"
+          type="button"
+          onClick={() => setRetryCount((count) => count + 1)}
+        >
+          Try again
+        </button>
+      </div>
     )
   }
 
   const profile = profileState.profile
+  const displayName = profile.full_name || profile.username
+  const stats = computePredictionStats(predictions)
+  const recentRecords = predictions.slice(0, 5)
 
   return (
-    <main className="screen-shell">
-      <section className="screen-card dashboard-card" aria-labelledby="dashboard-title">
-        <div className="brand-lockup" aria-label="Student Portal">
-          <span className="brand-mark" aria-hidden="true">S</span>
-          <span>STUDENT PORTAL</span>
-        </div>
-
-        <div className="dashboard-welcome">
-          <div className="dashboard-avatar">
+    <div className="page-stack">
+      <section className="panel welcome-banner" aria-labelledby="dashboard-title">
+        <div className="welcome-identity">
+          <div className="welcome-avatar">
             {avatarUrl ? (
               <img
                 src={avatarUrl}
-                alt={`${profile.full_name}'s profile`}
+                alt={`${displayName}'s profile`}
                 onError={() => {
                   setAvatarUrl(null)
                   setAvatarError('Could not display your profile picture.')
                 }}
               />
             ) : (
-              <span aria-hidden="true">{getInitials(profile.full_name)}</span>
+              <span aria-hidden="true">{getInitials(displayName)}</span>
             )}
           </div>
-          <p className="screen-kicker">Your dashboard</p>
-          <h1 id="dashboard-title" className="screen-title">
-            Welcome, {profile.username}!
-          </h1>
-          <p className="screen-description dashboard-message">
-            Great to have you here. Take a moment to get comfortable, then
-            explore your profile and keep your details up to date.
-          </p>
-          {avatarError && (
-            <p className="auth-message auth-error" role="alert">
-              {avatarError}
+          <div className="page-header-copy">
+            <h1 id="dashboard-title" className="page-title">
+              Welcome back, {displayName}
+            </h1>
+            <p className="page-subtitle">
+              Submit student background, learning-environment, and engagement
+              factors to an externally hosted ML model to obtain predicted
+              examination scores.
             </p>
-          )}
-          {profileState.stale && (
-            <p className="auth-message" role="status">
-              Offline mode — showing your saved profile.
-            </p>
-          )}
+          </div>
+        </div>
+
+        <div className="page-header-actions">
           <button
-            className="button block"
             type="button"
+            className="button button-secondary"
             onClick={onViewProfile}
           >
-            View profile
+            View Profile
+          </button>
+          <button type="button" className="button" onClick={onNewPrediction}>
+            New Prediction
+            <ArrowRightIcon width={16} height={16} />
           </button>
         </div>
       </section>
-    </main>
+
+      {avatarError && (
+        <p className="auth-message auth-error" role="alert">
+          {avatarError}
+        </p>
+      )}
+      {profileState.stale && (
+        <p className="auth-message notice-warning" role="status">
+          Offline mode — showing your saved profile from local cache.
+        </p>
+      )}
+
+      <section className="stats-grid" aria-label="Prediction statistics">
+        <div className="stat-cell">
+          <span className="stat-label">Total predictions</span>
+          <span className="stat-value">
+            {historyLoading ? '—' : stats.total}
+          </span>
+          <span className="stat-meta">
+            {historyLoading
+              ? 'Loading records...'
+              : stats.total === 0
+                ? 'No saved predictions yet'
+                : 'Recorded in your account'}
+          </span>
+        </div>
+
+        <div className="stat-cell">
+          <span className="stat-label">Average predicted score</span>
+          <span className="stat-value">
+            {historyLoading
+              ? '—'
+              : stats.averageScore !== null
+                ? stats.averageScore.toFixed(1)
+                : '—'}
+          </span>
+          <span className="stat-meta">
+            {stats.averageScore !== null
+              ? 'Across returned numeric scores'
+              : 'Available once scores are returned'}
+          </span>
+        </div>
+
+        <div className="stat-cell">
+          <span className="stat-label">Latest prediction</span>
+          <span className="stat-value">
+            {historyLoading
+              ? '—'
+              : stats.latestRecord
+                ? resolveLetterGrade(
+                    stats.latestRecord.predicted_grade,
+                    stats.latestRecord.predicted_score
+                  ) ?? '—'
+                : '—'}
+          </span>
+          <span className="stat-meta">
+            {stats.latestRecord
+              ? formatDate(stats.latestRecord.created_at)
+              : 'No recent activity'}
+          </span>
+        </div>
+      </section>
+
+      <section className="panel" aria-labelledby="model-status-title">
+        <div className="connection-row">
+          <div className="connection-copy">
+            <div className="connection-headline">
+              <h2 id="model-status-title" className="panel-title">
+                Prediction API status
+              </h2>
+              <span aria-hidden="true">·</span>
+              <span className={`connection-state is-${apiStatus.state}`}>
+                {getConnectionLabel(apiStatus.state)}
+              </span>
+            </div>
+            <p className="connection-detail">
+              {apiStatus.message}
+              {apiStatus.endpoint ? ` (${apiStatus.endpoint})` : ''}
+            </p>
+          </div>
+          <button
+            type="button"
+            className="button button-secondary button-sm"
+            disabled={apiStatus.state === 'checking'}
+            onClick={handleCheckConnection}
+          >
+            <RefreshIcon width={14} height={14} />
+            {apiStatus.state === 'checking' ? 'Checking...' : 'Check connection'}
+          </button>
+        </div>
+      </section>
+
+      <section className="panel" aria-labelledby="recent-activity-title">
+        <div className="panel-header">
+          <div>
+            <h2 id="recent-activity-title" className="panel-title">
+              Recent activity
+            </h2>
+            <p className="panel-subtitle">
+              Your latest genuine responses returned by the external prediction API.
+            </p>
+          </div>
+          {predictions.length > 0 && (
+            <button
+              type="button"
+              className="text-button text-button-accent"
+              onClick={onViewHistory}
+            >
+              View all history
+              <ArrowRightIcon width={15} height={15} />
+            </button>
+          )}
+        </div>
+
+        {historyLoading ? (
+          <div className="skeleton-stack" aria-busy="true">
+            <div className="skeleton-line is-tall" />
+            <div className="skeleton-line is-tall" />
+          </div>
+        ) : historyError ? (
+          <div className="empty-state">
+            <p className="empty-state-title">Could not load prediction history</p>
+            <p className="empty-state-copy">{historyError}</p>
+            <button
+              type="button"
+              className="button button-secondary button-sm"
+              onClick={loadHistory}
+            >
+              Retry
+            </button>
+          </div>
+        ) : recentRecords.length === 0 ? (
+          <div className="empty-state">
+            <p className="empty-state-title">No predictions recorded yet</p>
+            <p className="empty-state-copy">
+              Complete the student information form to send a request to your
+              configured ML prediction endpoint. Genuine returned results will
+              appear here.
+            </p>
+            <button
+              type="button"
+              className="button button-sm"
+              onClick={onNewPrediction}
+            >
+              Start first prediction
+            </button>
+          </div>
+        ) : (
+          <div className="table-scroll">
+            <table className="data-table">
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th className="col-num">Predicted score</th>
+                  <th>Grade</th>
+                  <th>Status</th>
+                  <th className="col-actions">Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                {recentRecords.map((record) => (
+                  <tr key={record.id}>
+                    <td className="tabular-nums">
+                      {formatDate(record.created_at)}
+                    </td>
+                    <td className="col-num">
+                      {record.predicted_score !== null
+                        ? record.predicted_score.toFixed(1)
+                        : '—'}
+                    </td>
+                    <td>
+                      {resolveLetterGrade(
+                        record.predicted_grade,
+                        record.predicted_score
+                      ) ?? '—'}
+                    </td>
+                    <td>
+                      <span className="status-text">Completed</span>
+                    </td>
+                    <td className="col-actions">
+                      <button
+                        type="button"
+                        className="text-button text-button-accent"
+                        onClick={() => onViewRecord(record)}
+                      >
+                        View
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+    </div>
   )
 }
