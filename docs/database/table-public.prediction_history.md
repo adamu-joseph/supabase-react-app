@@ -50,4 +50,48 @@ Ojective:
 - Authenticated users cannot modify existing records.
 - Users can delete their own prediction records.
 
-Edge Function handles insertion.
+## Edge Function handles insertion.
+
+Supabase Edge Function – `save-prediction` handles insertion.
+
+### 1. Purpose
+Acts as a secure backend endpoint between the Superdb React frontend and Supabase PostgreSQL for storing successful student performance predictions.
+
+### 2. Request Handling
+- Accepts HTTP POST requests only.
+- Handles CORS preflight requests.
+- Requires JSON request payloads.
+- Rejects unsupported HTTP methods.
+
+### 3. Authentication
+- Verifies user authentication using Supabase JWT.
+- Retrieves the authenticated user's ID from verified claims.
+- Rejects unauthenticated requests.
+- Does not trust user IDs supplied by the frontend.
+
+### 4. Payload Validation
+- Validates the request body and required fields.
+- Checks data types and field lengths.
+- Accepts only successful predictions (`status: "success"`).
+- Rejects unexpected fields and oversized requests.
+
+### 5. Database Insertion
+- Uses `ctx.supabaseAdmin` for privileged database access.
+- Inserts records into `prediction_history`.
+- Automatically associates each record with the authenticated user.
+- Returns the newly created record's ID and timestamp.
+
+### 6. Error Handling
+- Returns appropriate HTTP status codes.
+- Handles invalid payloads, authentication failures and database errors.
+- Logs server-side errors without exposing sensitive details.
+
+### 7. Security
+- Keeps privileged database credentials server-side.
+- Works with the database's Row Level Security configuration.
+- Prevents direct frontend insertion by relying on the Edge Function as the controlled insertion gateway.
+
+### 8. Scope
+- Stores successful predictions only.
+- Does not generate predictions or train ML models.
+- Does not retrieve, delete or update prediction history; those operations are handled separately.
