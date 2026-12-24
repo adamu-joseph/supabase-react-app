@@ -1,7 +1,7 @@
 {
   "name": "supabase-react-app",
   "private": true,
-  "version": "0.0.0",
+  "version": "1.0.0",
   "type": "module",
   "scripts": {
     "dev": "vite --host 0.0.0.0 --port 3000",
@@ -24,6 +24,7 @@
     "eslint-plugin-react-hooks": "^7.1.1",
     "eslint-plugin-react-refresh": "^0.5.8",
     "globals": "^17.14.0",
+    "supabase": "^3.8.0",
     "typescript": "^7.0.2",
     "vite": "^8.4.0"
   }
