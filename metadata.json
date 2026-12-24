@@ -1,0 +1,5 @@
+{
+  "name": "Superdb",
+  "description": "Student grade prediction and User management app with authentication, password recovery, offline profile caching, and avatar uploads built with React, TypeScript, Vite, and Supabase.",
+  "requestFramePermissions": []
+}
