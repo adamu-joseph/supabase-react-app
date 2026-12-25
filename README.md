@@ -3,6 +3,7 @@
 Superdb is a web-based frontend for an ML-powered **Student Grade Prediction System**, built with React, TypeScript, Vite, and Supabase. It enables authenticated users to submit student background, learning-environment, engagement, and academic information to an externally hosted machine learning service and review the returned examination score predictions.
 
 > **Note:** This repository provides the frontend interface and API integration layer only. It does not develop, train, host, or evaluate the underlying machine learning model.
+> Check out my training model repository at [Trained ML Model](https://github.com/adamu-joseph/student-performance-indicator)
 
 ## Live Website
 
