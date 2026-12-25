@@ -73,9 +73,11 @@ export default function PredictionResultView({
       </div>
 
       {saveWarning && (
-        <p className="auth-message notice-warning" role="status">
-          {saveWarning}
-        </p>
+        <div className="auth-message notice-warning" role="alert">
+          <strong>Prediction not saved to history.</strong>{' '}
+          {saveWarning} This result is still available on this screen, but it
+          will not appear in your saved prediction history.
+        </div>
       )}
 
       <section className="panel result-hero" aria-labelledby="predicted-score-label">

@@ -9,6 +9,39 @@ const PREDICTION_TABLE = 'prediction_history'
 const PREDICTION_COLUMNS =
   'id, user_id, input_data, raw_response, predicted_score, predicted_grade, status, api_endpoint, created_at'
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
+
+async function formatFunctionError(error: {
+  message: string
+  context?: unknown
+}): Promise<string> {
+  if (!(error.context instanceof Response)) {
+    return error.message || 'Could not save prediction record.'
+  }
+
+  const response = error.context
+  let detail = ''
+
+  try {
+    const body: unknown = await response.clone().json()
+    if (isRecord(body)) {
+      for (const key of ['error', 'detail', 'message']) {
+        const value = body[key]
+        if (typeof value === 'string' && value.trim()) {
+          detail = value.trim().slice(0, 400)
+          break
+        }
+      }
+    }
+  } catch {
+    // Keep the HTTP status when the function response is not JSON.
+  }
+
+  return `History save failed (HTTP ${response.status})${detail ? `: ${detail}` : ''}`
+}
+
 export async function listPredictionsForUser(
   userId: string
 ): Promise<PredictionHistoryRecord[]> {
@@ -68,7 +101,7 @@ export async function savePredictionForUser(
   })
 
   if (error) {
-    throw new Error(error.message || 'Could not save prediction record.')
+    throw new Error(await formatFunctionError(error))
   }
 
   if (

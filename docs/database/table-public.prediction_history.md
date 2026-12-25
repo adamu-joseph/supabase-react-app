@@ -81,6 +81,8 @@ Acts as a secure backend endpoint between the Superdb React frontend and Supabas
 ### 5. Database Insertion
 - Uses `ctx.supabaseAdmin` for privileged database access.
 - Inserts records into `prediction_history`.
+- The `service_role` has column-level `SELECT` permission for `id` and
+  `created_at`, which the function returns after inserting a record.
 - Automatically associates each record with the authenticated user.
 - Returns the newly created record's ID and timestamp.
 

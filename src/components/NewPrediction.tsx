@@ -173,8 +173,8 @@ export default function NewPrediction({
       } catch (saveError: unknown) {
         saveWarning =
           saveError instanceof Error
-            ? `Prediction received, but it could not be saved to history: ${saveError.message}`
-            : 'Prediction received, but it could not be saved to prediction history.'
+            ? saveError.message
+            : 'An unexpected error occurred while saving this prediction.'
       }
 
       onPredictionComplete({ input: formData, result, saveWarning })
