@@ -12,6 +12,10 @@ const PLACEHOLDER_ENDPOINT = 'https://example.com/api/v1/predict'
 const REQUEST_TIMEOUT_MS = 20_000
 const STATUS_CHECK_TIMEOUT_MS = 6_000
 
+function getPredictionRequestUrl(endpoint: string): string {
+  return import.meta.env.DEV ? '/__prediction_api' : endpoint
+}
+
 export type PredictionErrorCode =
   | 'UNCONFIGURED'
   | 'INVALID_INPUT'
@@ -231,7 +235,7 @@ export async function checkPredictionApiStatus(): Promise<PredictionApiStatus> {
   )
 
   try {
-    const response = await fetch(endpoint, {
+    const response = await fetch(getPredictionRequestUrl(endpoint), {
       method: 'OPTIONS',
       signal: controller.signal,
     })
@@ -321,7 +325,7 @@ export async function submitGradePrediction(
   }
 
   try {
-    const response = await fetch(endpoint, {
+    const response = await fetch(getPredictionRequestUrl(endpoint), {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',

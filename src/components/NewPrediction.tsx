@@ -337,6 +337,34 @@ export default function NewPrediction({
         </p>
       )}
 
+      <div className="prediction-progress">
+        <div className="prediction-progress-copy">
+          <span>
+            Step {currentSectionIndex + 1} of {SECTIONS.length}
+          </span>
+          <span>
+            {Math.round(((currentSectionIndex + 1) / SECTIONS.length) * 100)}%
+            complete
+          </span>
+        </div>
+        <div
+          className="prediction-progress-track"
+          role="progressbar"
+          aria-label="Prediction form progress"
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={Math.round(((currentSectionIndex + 1) / SECTIONS.length) * 100)}
+          aria-valuetext={`Step ${currentSectionIndex + 1} of ${SECTIONS.length}: ${currentMeta.label}`}
+        >
+          <div
+            className="prediction-progress-fill"
+            style={{
+              width: `${((currentSectionIndex + 1) / SECTIONS.length) * 100}%`,
+            }}
+          />
+        </div>
+      </div>
+
       <nav className="section-nav" aria-label="Prediction form sections">
         {SECTIONS.map((section, idx) => (
           <button
@@ -465,7 +493,7 @@ export default function NewPrediction({
                   }
                 }}
               >
-                Next section
+                Next
                 <ArrowRightIcon width={16} height={16} />
               </button>
             </>

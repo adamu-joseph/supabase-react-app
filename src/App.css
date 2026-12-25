@@ -920,6 +920,36 @@
   padding-bottom: 14px;
 }
 
+.prediction-progress {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.prediction-progress-copy {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.prediction-progress-track {
+  height: 8px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--surface-subtle);
+}
+
+.prediction-progress-fill {
+  height: 100%;
+  border-radius: inherit;
+  background: var(--accent);
+  transition: width 180ms ease;
+}
+
 .section-tab {
   min-height: 36px;
   border: 0;
