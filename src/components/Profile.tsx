@@ -54,7 +54,9 @@ export default function Profile({
       },
       (error: unknown) => {
         if (!ignore) {
-          setLoadError(error instanceof Error ? error.message : 'Could not load your profile.')
+          setLoadError(
+            error instanceof Error ? error.message : 'Could not load your profile.'
+          )
         }
       }
     )
@@ -113,7 +115,7 @@ export default function Profile({
       cancelled = true
       if (objectUrl) URL.revokeObjectURL(objectUrl)
     }
-  }, [profileState])
+  }, [profileState, setAvatarError])
 
   const handleSignOut = async () => {
     setSigningOut(true)
@@ -126,19 +128,12 @@ export default function Profile({
 
   if (loadError) {
     return (
-      <main className="screen-shell">
-        <section className="screen-card" aria-labelledby="profile-error-title">
-          <div className="brand-lockup" aria-label="Student Portal">
-            <span className="brand-mark" aria-hidden="true">S</span>
-            <span>STUDENT PORTAL</span>
-          </div>
-          <p className="screen-kicker">Profile</p>
-          <h1 id="profile-error-title" className="screen-title">
-            Could not load your profile
-          </h1>
-          <p className="screen-description">{loadError}</p>
+      <div className="panel panel-narrow">
+        <h1 className="page-title">Could not load your profile</h1>
+        <p className="screen-description">{loadError}</p>
+        <div className="inline-actions">
           <button
-            className="button block"
+            className="button"
             type="button"
             onClick={() => setRetryCount((count) => count + 1)}
           >
@@ -152,82 +147,75 @@ export default function Profile({
           >
             {signingOut ? 'Signing out...' : 'Sign out'}
           </button>
-        </section>
-      </main>
+        </div>
+      </div>
     )
   }
 
-  if (!profileState) {
+  if (!profileState || profileState.status === 'needs-registration') {
     return (
-      <main className="screen-shell">
-        <section className="screen-card loading-card" aria-live="polite">
-          <span className="loading-spinner" aria-hidden="true" />
-          <p className="loading-label">Loading your profile...</p>
-        </section>
-      </main>
-    )
-  }
-
-  if (profileState.status === 'needs-registration') {
-    return (
-      <main className="screen-shell">
-        <section className="screen-card loading-card" aria-live="polite">
-          <span className="loading-spinner" aria-hidden="true" />
-          <p className="loading-label">Taking you to profile setup...</p>
-        </section>
-      </main>
+      <div className="panel panel-narrow">
+        <div className="skeleton-stack" aria-live="polite">
+          <div className="skeleton-line is-short" />
+          <div className="skeleton-line is-tall" />
+          <div className="skeleton-line" />
+        </div>
+      </div>
     )
   }
 
   if (profileState.status === 'offline-empty') {
     return (
-      <main className="screen-shell">
-        <section className="screen-card" aria-labelledby="profile-offline-title">
-          <p className="screen-kicker">Connection needed</p>
-          <h1 id="profile-offline-title" className="screen-title">
-            You’re offline
-          </h1>
-          <p className="screen-description">
-            Reconnect once to load your saved profile.
-          </p>
-          <button
-            className="text-button"
-            type="button"
-            disabled={signingOut}
-            onClick={handleSignOut}
-          >
-            {signingOut ? 'Signing out...' : 'Sign out'}
-          </button>
-        </section>
-      </main>
+      <div className="panel panel-narrow">
+        <p className="screen-kicker">Connection needed</p>
+        <h1 className="page-title">You&apos;re offline</h1>
+        <p className="screen-description">
+          Reconnect once to load your saved profile.
+        </p>
+        <button
+          className="button button-secondary"
+          type="button"
+          disabled={signingOut}
+          onClick={handleSignOut}
+        >
+          {signingOut ? 'Signing out...' : 'Sign out'}
+        </button>
+      </div>
     )
   }
 
   const profile = profileState.profile
 
   return (
-    <main className="screen-shell">
-      <section className="screen-card profile-screen" aria-labelledby="profile-title">
-        <button
-          className="button profile-home-button"
-          type="button"
-          onClick={onBackToDashboard}
-        >
-          <span aria-hidden="true">←</span>
-          Home
-        </button>
-
-        <div className="brand-lockup" aria-label="Student Portal">
-          <span className="brand-mark" aria-hidden="true">S</span>
-          <span>STUDENT PORTAL</span>
+    <div className="page-stack">
+      <div className="page-header">
+        <div className="page-header-copy">
+          <h1 className="page-title">Profile</h1>
+          <p className="page-subtitle">
+            View your Superdb account details and profile information.
+          </p>
         </div>
+        <div className="page-header-actions">
+          <button
+            className="button button-secondary button-sm"
+            type="button"
+            onClick={onBackToDashboard}
+          >
+            Dashboard
+          </button>
+          <button className="button button-sm" type="button" onClick={onEdit}>
+            Edit profile
+          </button>
+        </div>
+      </div>
 
-        <p className="screen-kicker">Your profile</p>
+      <section className="panel panel-narrow" aria-labelledby="profile-title">
         {notice && (
           <p className="auth-message" role="status">
             {notice}
           </p>
         )}
+
         <div className="profile-summary">
           <div className="profile-avatar">
             {avatarUrl ? (
@@ -239,15 +227,17 @@ export default function Profile({
             )}
           </div>
           <div>
-            <h1 id="profile-title" className="screen-title">
+            <h2 id="profile-title" className="panel-title">
               {profile.full_name}
-            </h1>
+            </h2>
             <p className="profile-username">@{profile.username}</p>
           </div>
         </div>
 
         {avatarError && (
-          <p className="auth-message auth-error" role="alert">{avatarError}</p>
+          <p className="auth-message auth-error" role="alert">
+            {avatarError}
+          </p>
         )}
 
         <dl className="profile-details">
@@ -278,23 +268,25 @@ export default function Profile({
         </dl>
 
         {profileState.stale && (
-          <p className="auth-message" role="status">
+          <p className="auth-message notice-warning" role="status">
             Offline mode — showing your saved profile.
           </p>
         )}
 
-        <button className="button block" type="button" onClick={onEdit}>
-          Edit profile
-        </button>
-        <button
-          className="text-button"
-          type="button"
-          disabled={signingOut}
-          onClick={handleSignOut}
-        >
-          {signingOut ? 'Signing out...' : 'Sign out'}
-        </button>
+        <div className="inline-actions">
+          <button className="button" type="button" onClick={onEdit}>
+            Edit profile
+          </button>
+          <button
+            className="text-button"
+            type="button"
+            disabled={signingOut}
+            onClick={handleSignOut}
+          >
+            {signingOut ? 'Signing out...' : 'Sign out'}
+          </button>
+        </div>
       </section>
-    </main>
+    </div>
   )
 }

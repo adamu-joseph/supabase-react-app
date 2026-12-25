@@ -140,21 +140,12 @@ export default function Account({
 
   if (loadError) {
     return (
-      <main className="screen-shell">
-        <section className="screen-card" aria-labelledby="account-error-title">
-          <div className="brand-lockup" aria-label="Student Portal">
-            <span className="brand-mark" aria-hidden="true">
-              S
-            </span>
-            <span>STUDENT PORTAL</span>
-          </div>
-          <p className="screen-kicker">Account</p>
-          <h1 id="account-error-title" className="screen-title">
-            Could not load your profile
-          </h1>
-          <p className="screen-description">{loadError}</p>
+      <div className="panel panel-narrow">
+        <h1 className="page-title">Could not load your profile</h1>
+        <p className="screen-description">{loadError}</p>
+        <div className="inline-actions">
           <button
-            className="button block"
+            className="button"
             type="button"
             onClick={() => setRetryCount((count) => count + 1)}
           >
@@ -168,19 +159,20 @@ export default function Account({
           >
             {signingOut ? 'Signing out...' : 'Sign out'}
           </button>
-        </section>
-      </main>
+        </div>
+      </div>
     )
   }
 
   if (!profileState) {
     return (
-      <main className="screen-shell">
-        <section className="screen-card loading-card" aria-live="polite">
-          <span className="loading-spinner" aria-hidden="true" />
-          <p className="loading-label">Loading your account...</p>
-        </section>
-      </main>
+      <div className="panel panel-narrow">
+        <div className="skeleton-stack" aria-live="polite">
+          <div className="skeleton-line is-short" />
+          <div className="skeleton-line is-tall" />
+          <div className="skeleton-line" />
+        </div>
+      </div>
     )
   }
 
@@ -197,67 +189,73 @@ export default function Account({
 
   if (profileState.status === 'offline-empty') {
     return (
-      <main className="screen-shell">
-        <section className="screen-card" aria-labelledby="offline-title">
-          <div className="brand-lockup" aria-label="Student Portal">
-            <span className="brand-mark" aria-hidden="true">
-              S
-            </span>
-            <span>STUDENT PORTAL</span>
-          </div>
-          <p className="screen-kicker">Connection needed</p>
-          <h1 id="offline-title" className="screen-title">
-            You’re offline
-          </h1>
-          <p className="screen-description">
-            Reconnect once to load your profile. You can sign out in the
-            meantime.
+      <div className="panel panel-narrow">
+        <p className="screen-kicker">Connection needed</p>
+        <h1 className="page-title">You&apos;re offline</h1>
+        <p className="screen-description">
+          Reconnect once to load your profile. You can sign out in the meantime.
+        </p>
+        {formError && (
+          <p className="auth-message auth-error" role="alert">
+            {formError}
           </p>
-          {formError && (
-            <p className="auth-message auth-error" role="alert">
-              {formError}
-            </p>
-          )}
-          <button
-            className="button block"
-            type="button"
-            disabled={signingOut}
-            onClick={handleSignOut}
-          >
-            {signingOut ? 'Signing out...' : 'Sign out'}
-          </button>
-        </section>
-      </main>
+        )}
+        <button
+          className="button button-secondary"
+          type="button"
+          disabled={signingOut}
+          onClick={handleSignOut}
+        >
+          {signingOut ? 'Signing out...' : 'Sign out'}
+        </button>
+      </div>
     )
   }
 
   return (
-    <main className="screen-shell">
-      <section className="screen-card" aria-labelledby="account-title">
-        <div className="brand-lockup" aria-label="Student Portal">
-          <span className="brand-mark" aria-hidden="true">
-            S
-          </span>
-          <span>STUDENT PORTAL</span>
+    <div className="page-stack">
+      <div className="page-header">
+        <div className="page-header-copy">
+          <h1 className="page-title">Account Settings</h1>
+          <p className="page-subtitle">
+            Manage your profile photo, username, full name, and website.
+          </p>
         </div>
-        <p className="screen-kicker">Your account</p>
-        <h1 id="account-title" className="screen-title">
+        {onViewProfile && (
+          <div className="page-header-actions">
+            <button
+              className="button button-secondary button-sm"
+              type="button"
+              onClick={onViewProfile}
+            >
+              View Profile
+            </button>
+          </div>
+        )}
+      </div>
+
+      <section className="panel panel-narrow" aria-labelledby="account-title">
+        <h2 id="account-title" className="panel-title">
           {profileState.profile.full_name}
-        </h1>
+        </h2>
+
         <Avatar
           profile={profileState.profile}
           disabled={profileState.stale}
           onProfileUpdated={handleProfileUpdated}
         />
+
         <div className="account-details">
           <span className="account-detail-label">Email</span>
           <span className="account-detail-value">{user.email}</span>
         </div>
+
         {profileState.stale && (
-          <p className="auth-message" role="status">
+          <p className="auth-message notice-warning" role="status">
             Offline mode — showing your saved profile. Reconnect to edit it.
           </p>
         )}
+
         <form className="account-form" onSubmit={handleSave}>
           <label className="field-label" htmlFor="account-username">
             Username
@@ -273,6 +271,7 @@ export default function Account({
             disabled={saving || profileState.stale}
             onChange={(event) => setUsername(event.target.value)}
           />
+
           <label className="field-label" htmlFor="account-full-name">
             Full name
           </label>
@@ -286,6 +285,7 @@ export default function Account({
             disabled={saving || profileState.stale}
             onChange={(event) => setFullName(event.target.value)}
           />
+
           <label className="field-label" htmlFor="account-website">
             Website <span className="optional-note">(optional)</span>
           </label>
@@ -299,40 +299,32 @@ export default function Account({
             disabled={saving || profileState.stale}
             onChange={(event) => setWebsite(event.target.value)}
           />
+
           {formError && (
             <p className="auth-message auth-error" role="alert">
               {formError}
             </p>
           )}
-          <button
-            className="button block"
-            type="submit"
-            disabled={saving || profileState.stale}
-          >
-            {saving ? 'Saving changes...' : 'Save changes'}
-          </button>
+
+          <div className="inline-actions">
+            <button
+              className="button"
+              type="submit"
+              disabled={saving || profileState.stale}
+            >
+              {saving ? 'Saving changes...' : 'Save changes'}
+            </button>
+            <button
+              className="text-button"
+              type="button"
+              disabled={signingOut}
+              onClick={handleSignOut}
+            >
+              {signingOut ? 'Signing out...' : 'Sign out'}
+            </button>
+          </div>
         </form>
-        <p className="status-pill" role="status">
-          {profileState.stale ? 'Saved profile' : 'Signed in'}
-        </p>
-        {onViewProfile && (
-          <button
-            className="text-button"
-            type="button"
-            onClick={onViewProfile}
-          >
-            Back to profile
-          </button>
-        )}
-        <button
-          className="text-button"
-          type="button"
-          disabled={signingOut}
-          onClick={handleSignOut}
-        >
-          {signingOut ? 'Signing out...' : 'Sign out'}
-        </button>
       </section>
-    </main>
+    </div>
   )
 }

@@ -60,19 +60,18 @@ export default function CompleteProfile({ userId, onComplete }: CompleteProfileP
   }
 
   return (
-    <main className="screen-shell">
-      <form className="screen-card profile-form" onSubmit={handleSubmit}>
-        <div className="brand-lockup" aria-label="Student Portal">
-          <span className="brand-mark" aria-hidden="true">
-            S
-          </span>
-          <span>STUDENT PORTAL</span>
+    <div className="page-stack">
+      <div className="page-header">
+        <div className="page-header-copy">
+          <p className="screen-kicker">One last step</p>
+          <h1 className="page-title">Create your profile</h1>
+          <p className="page-subtitle">
+            Add a few details to finish setting up your Superdb account.
+          </p>
         </div>
-        <p className="screen-kicker">One last step</p>
-        <h1 className="screen-title">Create your profile</h1>
-        <p className="screen-description">
-          Add a few details to finish setting up your student account.
-        </p>
+      </div>
+
+      <form className="panel panel-narrow profile-form" onSubmit={handleSubmit}>
         <label className="field-label" htmlFor="username">
           Username
         </label>
@@ -120,10 +119,10 @@ export default function CompleteProfile({ userId, onComplete }: CompleteProfileP
             {errorMsg}
           </p>
         )}
-        <button className="button block" type="submit" disabled={saving}>
+        <button className="button" type="submit" disabled={saving}>
           {saving ? 'Saving profile...' : 'Save profile'}
         </button>
       </form>
-    </main>
+    </div>
   )
 }
