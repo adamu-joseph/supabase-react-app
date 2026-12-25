@@ -33,12 +33,6 @@ export default function About() {
             avatars, and saved prediction records are managed through Supabase
             with Row Level Security and local IndexedDB profile caching.
           </p>
-          <p>
-            This frontend application does not train, host, evaluate, or claim
-            ownership of the underlying machine learning model. Predictions are
-            generated exclusively by an independently developed model accessed
-            over HTTPS.
-          </p>
         </div>
       </section>
 
