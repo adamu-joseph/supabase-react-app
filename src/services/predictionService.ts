@@ -125,6 +125,12 @@ export function parsePredictionApiResponse(
 
   const payload = raw as RawPredictionApiResponse
 
+  const rawModelVersion = payload.model_version ?? payload.modelVersion
+  const modelVersion =
+    typeof rawModelVersion === 'string' && rawModelVersion.trim()
+      ? rawModelVersion.trim()
+      : null
+
   const scoreKeys = [
     'predicted_exam_score',
     'predicted_score',
@@ -187,6 +193,7 @@ export function parsePredictionApiResponse(
   return {
     predictedScore,
     predictedGrade,
+    modelVersion,
     additionalFields,
     rawResponse: raw,
     receivedAt: new Date().toISOString(),

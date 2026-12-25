@@ -434,7 +434,10 @@ function createMockSupabaseClient(): SupabaseClient {
   return { auth, from, storage } as unknown as SupabaseClient
 }
 
-export const supabase: SupabaseClient =
+export const isSupabaseConfigured = Boolean(
   supabaseUrl && supabasePublishableKey
-    ? createClient(supabaseUrl, supabasePublishableKey)
-    : createMockSupabaseClient()
+)
+
+export const supabase: SupabaseClient = isSupabaseConfigured
+  ? createClient(supabaseUrl!, supabasePublishableKey!)
+  : createMockSupabaseClient()

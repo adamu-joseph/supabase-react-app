@@ -258,6 +258,8 @@ export interface RawPredictionApiResponse {
   predicted_grade?: unknown
   grade?: unknown
   classification?: unknown
+  model_version?: unknown
+  modelVersion?: unknown
   [key: string]: unknown
 }
 
@@ -269,6 +271,7 @@ export interface RawPredictionApiResponse {
 export interface NormalizedPredictionResult {
   predictedScore: number | null
   predictedGrade: string | null
+  modelVersion: string | null
   additionalFields: Record<string, string | number | boolean>
   rawResponse: Record<string, unknown>
   receivedAt: string
@@ -282,7 +285,7 @@ export interface PredictionHistoryRecord {
   raw_response: Record<string, unknown>
   predicted_score: number | null
   predicted_grade: string | null
-  status: 'completed'
+  status: 'success'
   api_endpoint: string
   created_at: string
 }

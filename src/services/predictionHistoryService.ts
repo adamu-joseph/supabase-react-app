@@ -1,4 +1,4 @@
-import { supabase } from '../supabaseClient'
+import { isSupabaseConfigured, supabase } from '../supabaseClient'
 import type {
   NormalizedPredictionResult,
   PredictionHistoryRecord,
@@ -30,26 +30,66 @@ export async function savePredictionForUser(
   input: StudentPredictionInput,
   result: NormalizedPredictionResult
 ): Promise<PredictionHistoryRecord> {
-  const { data, error } = await supabase
-    .from(PREDICTION_TABLE)
-    .insert({
-      user_id: userId,
+  const record = {
+    user_id: userId,
+    input_data: input,
+    raw_response: result.rawResponse,
+    predicted_score: result.predictedScore,
+    predicted_grade: result.predictedGrade,
+    status: 'success' as const,
+    api_endpoint: result.endpoint,
+    created_at: result.receivedAt,
+  }
+
+  if (!isSupabaseConfigured) {
+    const { data, error } = await supabase
+      .from(PREDICTION_TABLE)
+      .insert(record)
+      .select(PREDICTION_COLUMNS)
+      .single()
+
+    if (error) {
+      throw new Error(error.message || 'Could not save prediction record.')
+    }
+
+    return data as PredictionHistoryRecord
+  }
+
+  const { data, error } = await supabase.functions.invoke('save-prediction', {
+    body: {
       input_data: input,
       raw_response: result.rawResponse,
       predicted_score: result.predictedScore,
       predicted_grade: result.predictedGrade,
-      status: 'completed',
+      status: 'success',
+      model_version: result.modelVersion ?? 'not-reported',
       api_endpoint: result.endpoint,
-      created_at: result.receivedAt,
-    })
-    .select(PREDICTION_COLUMNS)
-    .single()
+    },
+  })
 
   if (error) {
     throw new Error(error.message || 'Could not save prediction record.')
   }
 
-  return data as PredictionHistoryRecord
+  if (
+    typeof data !== 'object' ||
+    data === null ||
+    !('prediction' in data) ||
+    typeof data.prediction !== 'object' ||
+    data.prediction === null ||
+    !('id' in data.prediction) ||
+    typeof data.prediction.id !== 'string' ||
+    !('created_at' in data.prediction) ||
+    typeof data.prediction.created_at !== 'string'
+  ) {
+    throw new Error('Prediction was saved, but the server returned an invalid record.')
+  }
+
+  return {
+    ...record,
+    id: data.prediction.id,
+    created_at: data.prediction.created_at,
+  }
 }
 
 export async function deletePredictionForUser(

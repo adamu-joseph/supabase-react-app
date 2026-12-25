@@ -93,6 +93,9 @@ function recordToActivePrediction(
     }
   }
 
+  const rawModelVersion =
+    additionalFields.model_version ?? additionalFields.modelVersion
+
   return {
     input: record.input_data,
     result: {
@@ -101,6 +104,8 @@ function recordToActivePrediction(
         record.predicted_grade,
         record.predicted_score
       ),
+      modelVersion:
+        typeof rawModelVersion === 'string' ? rawModelVersion : null,
       additionalFields,
       rawResponse: record.raw_response ?? {},
       receivedAt: record.created_at,

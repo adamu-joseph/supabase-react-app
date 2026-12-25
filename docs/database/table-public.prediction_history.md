@@ -53,6 +53,9 @@ Ojective:
 ## Edge Function handles insertion.
 
 Supabase Edge Function – `save-prediction` handles insertion.
+The authenticated frontend calls this function after receiving a successful
+prediction; it does not insert directly into the protected table. Local preview
+mode without Supabase credentials continues to use browser-local storage.
 
 ### 1. Purpose
 Acts as a secure backend endpoint between the Superdb React frontend and Supabase PostgreSQL for storing successful student performance predictions.
