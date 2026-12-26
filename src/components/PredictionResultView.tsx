@@ -89,11 +89,6 @@ export default function PredictionResultView({
             <span className="result-score-value">
               {letterGrade ?? '—'}
             </span>
-            {result.predictedScore !== null && (
-              <span className="result-score-scale">
-                ({result.predictedScore.toFixed(1)}%)
-              </span>
-            )}
           </div>
           <div className="result-meta">
             <span>Recorded {formatTimestamp(result.receivedAt)}</span>

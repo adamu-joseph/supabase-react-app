@@ -323,18 +323,18 @@ export default function Dashboard({
         </div>
 
         <div className="stat-cell">
-          <span className="stat-label">Average predicted score</span>
+          <span className="stat-label">Average predicted grade</span>
           <span className="stat-value">
             {historyLoading
               ? '—'
               : stats.averageScore !== null
-                ? stats.averageScore.toFixed(1)
+                ? resolveLetterGrade(null, stats.averageScore) ?? '—'
                 : '—'}
           </span>
           <span className="stat-meta">
             {stats.averageScore !== null
-              ? 'Across returned numeric scores'
-              : 'Available once scores are returned'}
+              ? 'Based on returned predictions'
+              : 'Available once grades are returned'}
           </span>
         </div>
 
@@ -448,7 +448,6 @@ export default function Dashboard({
               <thead>
                 <tr>
                   <th>Date</th>
-                  <th className="col-num">Predicted score</th>
                   <th>Grade</th>
                   <th>Status</th>
                   <th className="col-actions">Action</th>
@@ -459,11 +458,6 @@ export default function Dashboard({
                   <tr key={record.id}>
                     <td className="tabular-nums">
                       {formatDate(record.created_at)}
-                    </td>
-                    <td className="col-num">
-                      {record.predicted_score !== null
-                        ? record.predicted_score.toFixed(1)
-                        : '—'}
                     </td>
                     <td>
                       {resolveLetterGrade(

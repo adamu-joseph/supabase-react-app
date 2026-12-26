@@ -4,6 +4,7 @@ import type {
   PredictionHistoryRecord,
   StudentPredictionInput,
 } from '../types/prediction'
+import { parsePercentageValue } from '../utils/grade'
 
 const PREDICTION_TABLE = 'prediction_history'
 const PREDICTION_COLUMNS =
@@ -55,7 +56,10 @@ export async function listPredictionsForUser(
     throw new Error(error.message || 'Could not load prediction history.')
   }
 
-  return (data ?? []) as PredictionHistoryRecord[]
+  return ((data ?? []) as PredictionHistoryRecord[]).map((record) => ({
+    ...record,
+    predicted_score: getPredictionScore(record),
+  }))
 }
 
 export async function savePredictionForUser(
@@ -146,12 +150,30 @@ export interface PredictionSummaryStats {
   latestRecord: PredictionHistoryRecord | null
 }
 
+function getPredictionScore(record: PredictionHistoryRecord): number | null {
+  const savedScore = parsePercentageValue(record.predicted_score)
+  if (savedScore !== null) return savedScore
+
+  for (const key of [
+    'predicted_exam_score',
+    'predicted_score',
+    'prediction',
+    'score',
+    'predicted_grade',
+  ]) {
+    const score = parsePercentageValue(record.raw_response?.[key])
+    if (score !== null) return score
+  }
+
+  return null
+}
+
 export function computePredictionStats(
   records: readonly PredictionHistoryRecord[]
 ): PredictionSummaryStats {
   const numericScores = records
-    .map((record) => record.predicted_score)
-    .filter((score): score is number => typeof score === 'number' && Number.isFinite(score))
+    .map(getPredictionScore)
+    .filter((score): score is number => score !== null)
 
   const averageScore =
     numericScores.length > 0
