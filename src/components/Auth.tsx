@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { supabase } from '../supabaseClient'
+import { reportError } from '../utils/reportError'
 import { useTimedMessage } from '../useTimedMessage'
 
 type AuthMode = 'signin' | 'signup' | 'forgotPassword' | 'updatePassword'
@@ -66,7 +67,10 @@ export default function Auth({
           password,
         })
 
-        if (signInError) setError(signInError.message)
+        if (signInError) {
+          reportError('Sign in failed', signInError)
+          setError('We couldn’t sign you in. Check your email and password, then try again.')
+        }
       } else if (mode === 'signup') {
         const { data, error: signUpError } = await supabase.auth.signUp({
           email: email.trim(),
@@ -77,7 +81,8 @@ export default function Auth({
         })
 
         if (signUpError) {
-          setError(signUpError.message)
+          reportError('Account creation failed', signUpError)
+          setError('We couldn’t create your account. Please check your details and try again.')
         } else if (!data.session) {
           setMessage(
             'Signup successful. Check your email and confirm your account. You’ll then be taken to complete your profile.'
@@ -92,7 +97,8 @@ export default function Auth({
         )
 
         if (resetError) {
-          setError(resetError.message)
+          reportError('Password reset request failed', resetError)
+          setError('We couldn’t send the reset link. Please try again shortly.')
         } else {
           setMessage(
             'If an account exists for this email, you’ll receive a password reset link shortly.'
@@ -104,17 +110,15 @@ export default function Auth({
         })
 
         if (updateError) {
-          setError(updateError.message)
+          reportError('Password update failed', updateError)
+          setError('We couldn’t update your password. Please try again.')
         } else {
           onPasswordUpdated?.()
         }
       }
     } catch (submitError: unknown) {
-      setError(
-        submitError instanceof Error
-          ? submitError.message
-          : 'Unable to continue. Please try again.'
-      )
+      reportError('Authentication request failed', submitError)
+      setError('Something went wrong. Please try again shortly.')
     } finally {
       setLoading(false)
     }

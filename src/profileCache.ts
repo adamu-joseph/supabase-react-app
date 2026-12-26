@@ -1,5 +1,6 @@
 import { openDB, type DBSchema, type IDBPDatabase } from 'idb'
 import { supabase } from './supabaseClient'
+import { reportError } from './utils/reportError'
 
 export interface CachedProfile {
   id: string
@@ -71,6 +72,7 @@ export async function loadProfileForUser(userId: string): Promise<ProfileLoadRes
       .maybeSingle()
 
     if (error) {
+      reportError('Loading profile from Supabase failed', error)
       return cached
         ? { status: 'ready', profile: cached, stale: true }
         : { status: 'offline-empty' }
@@ -83,7 +85,8 @@ export async function loadProfileForUser(userId: string): Promise<ProfileLoadRes
 
     await writeCachedProfile(data)
     return { status: 'ready', profile: data, stale: false }
-  } catch {
+  } catch (error: unknown) {
+    reportError('Loading profile failed', error)
     return cached
       ? { status: 'ready', profile: cached, stale: true }
       : { status: 'offline-empty' }

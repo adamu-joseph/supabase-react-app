@@ -6,6 +6,7 @@ import {
 } from '../services/predictionHistoryService'
 import type { PredictionHistoryRecord } from '../types/prediction'
 import { resolveLetterGrade } from '../utils/grade'
+import { reportError } from '../utils/reportError'
 import { PlusCircleIcon, RefreshIcon, SearchIcon, TrashIcon } from './Icons'
 
 interface PredictionHistoryProps {
@@ -45,9 +46,8 @@ export default function PredictionHistory({
       const data = await listPredictionsForUser(user.id)
       setRecords(data)
     } catch (err: unknown) {
-      setError(
-        err instanceof Error ? err.message : 'Could not load prediction history.'
-      )
+      reportError('Loading prediction history failed', err)
+      setError('We couldn’t load your prediction history. Check your connection and try again.')
     } finally {
       setLoading(false)
     }
@@ -83,9 +83,8 @@ export default function PredictionHistory({
       setRecords((prev) => prev.filter((item) => item.id !== recordId))
       setConfirmDeleteId(null)
     } catch (err: unknown) {
-      setError(
-        err instanceof Error ? err.message : 'Could not delete prediction record.'
-      )
+      reportError('Deleting prediction record failed', err)
+      setError('We couldn’t delete that prediction. Please try again.')
     } finally {
       setDeletingId(null)
     }

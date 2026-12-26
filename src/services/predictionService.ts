@@ -7,6 +7,7 @@ import {
   type StudentPredictionInput,
 } from '../types/prediction'
 import { parsePercentageValue, resolveLetterGrade } from '../utils/grade'
+import { reportError } from '../utils/reportError'
 
 const PLACEHOLDER_ENDPOINT = 'https://example.com/api/v1/predict'
 const REQUEST_TIMEOUT_MS = 20_000
@@ -234,11 +235,14 @@ function extractErrorMessage(bodyText: string): string | null {
 export async function checkPredictionApiStatus(): Promise<PredictionApiStatus> {
   const endpoint = getConfiguredPredictionApiUrl()
   if (!endpoint) {
+    reportError(
+      'Prediction service is not configured',
+      new Error('VITE_PREDICTION_API_URL is missing or invalid')
+    )
     return {
       state: 'unconfigured',
       endpoint: null,
-      message:
-        'Prediction API endpoint is not configured. Set VITE_PREDICTION_API_URL to your deployed HTTPS model endpoint.',
+      message: 'Predictions are currently unavailable. Please try again later.',
       checkedAt: new Date().toISOString(),
     }
   }
@@ -255,36 +259,43 @@ export async function checkPredictionApiStatus(): Promise<PredictionApiStatus> {
       signal: controller.signal,
     })
 
-    if (response.ok || response.status === 204 || response.status === 405) {
+    if (response.ok || response.status === 204) {
       return {
         state: 'reachable',
         endpoint,
-        message: 'External prediction endpoint responded to connectivity check.',
+        message: 'The prediction service is ready.',
         checkedAt: new Date().toISOString(),
       }
     }
 
     if (response.status === 401 || response.status === 403) {
+      reportError('Prediction service connectivity check was denied', {
+        status: response.status,
+      })
       return {
         state: 'configured',
         endpoint,
-        message: `Endpoint reached, returned HTTP ${response.status} (authentication may be required via a secure proxy).`,
+        message: 'The prediction service is temporarily unavailable. Please try again later.',
         checkedAt: new Date().toISOString(),
       }
     }
 
+    reportError('Prediction service connectivity check failed', {
+      status: response.status,
+    })
     return {
       state: 'unavailable',
       endpoint,
-      message: `Endpoint returned HTTP ${response.status} during connectivity check.`,
+      message: 'We couldn’t connect to the prediction service. Please try again shortly.',
       checkedAt: new Date().toISOString(),
     }
   } catch (error: unknown) {
+    reportError('Prediction service connectivity check failed', error)
     if (error instanceof DOMException && error.name === 'AbortError') {
       return {
         state: 'unavailable',
         endpoint,
-        message: 'Connectivity check timed out before the endpoint responded.',
+        message: 'The prediction service is taking longer than expected. Please try again.',
         checkedAt: new Date().toISOString(),
       }
     }
@@ -292,8 +303,7 @@ export async function checkPredictionApiStatus(): Promise<PredictionApiStatus> {
     return {
       state: 'configured',
       endpoint,
-      message:
-        'Endpoint is configured, but browser reachability could not be verified (CORS or network restriction).',
+      message: 'We couldn’t connect to the prediction service. Please try again shortly.',
       checkedAt: new Date().toISOString(),
     }
   } finally {
@@ -354,12 +364,15 @@ export async function submitGradePrediction(
 
     if (!response.ok) {
       const serverDetail = extractErrorMessage(bodyText)
-      const detailSuffix = serverDetail ? ` ${serverDetail}` : ''
+      reportError('Prediction API returned an unsuccessful response', {
+        status: response.status,
+        detail: serverDetail,
+      })
 
       if (response.status === 400 || response.status === 422) {
         throw new PredictionServiceError(
           'BAD_REQUEST',
-          `The prediction API rejected the submitted values (HTTP ${response.status}).${detailSuffix}`,
+          'The prediction API could not process the submitted values.',
           response.status
         )
       }
@@ -367,7 +380,7 @@ export async function submitGradePrediction(
       if (response.status === 401 || response.status === 403) {
         throw new PredictionServiceError(
           'UNAUTHORIZED',
-          `Access to the prediction API was denied (HTTP ${response.status}). Handle private API credentials through a secure backend proxy.${detailSuffix}`,
+          'The prediction service is not available for this request.',
           response.status
         )
       }
@@ -375,14 +388,14 @@ export async function submitGradePrediction(
       if (response.status >= 500) {
         throw new PredictionServiceError(
           'SERVER_ERROR',
-          `The external prediction service encountered an error (HTTP ${response.status}). Please try again later.${detailSuffix}`,
+          'The prediction service encountered an error. Please try again later.',
           response.status
         )
       }
 
       throw new PredictionServiceError(
         'HTTP_ERROR',
-        `Prediction request failed with HTTP ${response.status}.${detailSuffix}`,
+        'The prediction request could not be completed. Please try again.',
         response.status
       )
     }
@@ -390,15 +403,17 @@ export async function submitGradePrediction(
     let parsed: unknown
     try {
       parsed = JSON.parse(bodyText)
-    } catch {
+    } catch (error: unknown) {
+      reportError('Prediction API returned invalid JSON', error)
       throw new PredictionServiceError(
         'INVALID_RESPONSE',
-        'The prediction API returned an invalid JSON response.'
+        'The prediction service returned an unexpected response.'
       )
     }
 
     return parsePredictionApiResponse(parsed, endpoint)
   } catch (error: unknown) {
+    reportError('Prediction request failed', error)
     if (error instanceof PredictionServiceError) {
       throw error
     }
@@ -407,7 +422,7 @@ export async function submitGradePrediction(
       if (timedOut) {
         throw new PredictionServiceError(
           'TIMEOUT',
-          'The prediction request timed out. Verify the external ML service is running and try again.'
+          'The prediction service is taking longer than expected. Please try again.'
         )
       }
       throw new PredictionServiceError(
@@ -418,7 +433,7 @@ export async function submitGradePrediction(
 
     throw new PredictionServiceError(
       'NETWORK_ERROR',
-      'Unable to reach the external prediction API. Check your internet connection, endpoint URL, and CORS settings.'
+      'We couldn’t reach the prediction service. Check your connection and try again.'
     )
   } finally {
     window.clearTimeout(timeoutId)

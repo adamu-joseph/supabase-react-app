@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ChangeEvent } from 'react'
 import type { CachedProfile } from '../profileCache'
 import { writeCachedProfile } from '../profileCache'
 import { supabase } from '../supabaseClient'
+import { reportError } from '../utils/reportError'
 import { useTimedMessage } from '../useTimedMessage'
 
 interface AvatarProps {
@@ -68,7 +69,8 @@ export default function Avatar({
     }
 
     if (!isOwnedStoragePath(avatarPath, profile.id)) {
-      setError('This avatar path does not belong to your account.')
+      reportError('Avatar path validation failed', new Error('Avatar path is not owned by this profile'))
+      setError('Your profile picture couldn’t be loaded. Please upload it again.')
       setImageLoading(false)
       return
     }
@@ -83,7 +85,8 @@ export default function Avatar({
       if (cancelled) return
 
       if (downloadError) {
-        setError(`Could not load your avatar: ${downloadError.message}`)
+        reportError('Loading avatar failed', downloadError)
+        setError('Your profile picture couldn’t be loaded. Please try again or upload it again.')
         setImageLoading(false)
         return
       }
@@ -95,11 +98,8 @@ export default function Avatar({
 
     void loadAvatar().catch((loadError: unknown) => {
       if (!cancelled) {
-        setError(
-          loadError instanceof Error
-            ? `Could not load your avatar: ${loadError.message}`
-            : 'Could not load your avatar.'
-        )
+        reportError('Loading avatar failed', loadError)
+        setError('Your profile picture couldn’t be loaded. Please try again or upload it again.')
         setImageLoading(false)
       }
     })
@@ -144,7 +144,8 @@ export default function Avatar({
         })
 
       if (uploadError) {
-        setError(`Could not upload your avatar: ${uploadError.message}`)
+        reportError('Uploading avatar failed', uploadError)
+        setError('We couldn’t upload your profile picture. Please try again.')
         return
       }
 
@@ -162,11 +163,11 @@ export default function Avatar({
         const { error: cleanupError } = await supabase.storage
           .from(AVATAR_BUCKET)
           .remove([avatarPath])
-        setError(
-          cleanupError
-            ? `Could not save your profile: ${profileError.message} The uploaded file could not be removed: ${cleanupError.message}`
-            : `Could not save your profile: ${profileError.message}`
-        )
+        reportError('Saving avatar to profile failed', profileError)
+        if (cleanupError) {
+          reportError('Removing unlinked avatar upload failed', cleanupError)
+        }
+        setError('Your picture was uploaded, but we couldn’t update your profile. Please try again.')
         return
       }
 
@@ -176,11 +177,8 @@ export default function Avatar({
       try {
         await writeCachedProfile(data)
       } catch (cacheError: unknown) {
-        warnings.push(
-          cacheError instanceof Error
-            ? `It could not be saved for offline use: ${cacheError.message}`
-            : 'It could not be saved for offline use.'
-        )
+        reportError('Caching profile avatar failed', cacheError)
+        warnings.push('Offline access to it may be unavailable.')
       }
 
       const previousAvatar = profile.avatar_url
@@ -193,9 +191,8 @@ export default function Avatar({
           .from(AVATAR_BUCKET)
           .remove([previousAvatar])
         if (cleanupError) {
-          warnings.push(
-            `Your previous avatar could not be removed: ${cleanupError.message}`
-          )
+          reportError('Removing previous avatar failed', cleanupError)
+          warnings.push('Your previous picture could not be removed.')
         }
       }
 
@@ -205,11 +202,8 @@ export default function Avatar({
           : 'Your avatar has been updated.'
       )
     } catch (uploadError: unknown) {
-      setError(
-        uploadError instanceof Error
-          ? `Could not update your avatar: ${uploadError.message}`
-          : 'Could not update your avatar.'
-      )
+      reportError('Updating avatar failed', uploadError)
+      setError('We couldn’t update your profile picture. Please try again.')
     } finally {
       setUploading(false)
       input.value = ''
@@ -231,7 +225,8 @@ export default function Avatar({
             alt={`${profile.full_name}'s profile`}
             onError={() => {
               setImageUrl(null)
-              setError('Could not display your avatar image.')
+              reportError('Displaying avatar failed', new Error('Avatar image could not be displayed'))
+              setError('Your profile picture couldn’t be displayed. Please upload it again.')
             }}
           />
         ) : (

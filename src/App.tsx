@@ -17,6 +17,7 @@ import type {
   StudentPredictionInput,
 } from './types/prediction'
 import { resolveLetterGrade } from './utils/grade'
+import { reportError } from './utils/reportError'
 import './App.css'
 
 const VIEW_PATHS: Record<Exclude<AppView, 'result'>, string> = {
@@ -198,16 +199,30 @@ function App() {
 
     let active = true
 
-    supabase.auth.getSession().then(({ data }) => {
-      if (!active) return
-      setUser(data.session?.user ?? null)
-      setAuthReady(true)
-    })
+    supabase.auth
+      .getSession()
+      .then(({ data, error }) => {
+        if (!active) return
+        if (error) reportError('Loading saved session failed', error)
+        setUser(data.session?.user ?? null)
+        setAuthReady(true)
+      })
+      .catch((error: unknown) => {
+        if (!active) return
+        reportError('Loading saved session failed', error)
+        setAuthReady(true)
+      })
 
     if (navigator.onLine) {
       supabase.auth.getUser().then(({ data, error }) => {
         if (!active) return
-        if (!error) setUser(data.user)
+        if (error) {
+          reportError('Refreshing authenticated user failed', error)
+          return
+        }
+        setUser(data.user)
+      }).catch((error: unknown) => {
+        if (active) reportError('Refreshing authenticated user failed', error)
       })
     }
 
@@ -227,7 +242,9 @@ function App() {
           '',
           '/'
         )
-        void clearAllLocalData()
+        void clearAllLocalData().catch((error: unknown) => {
+          reportError('Clearing local profile data after sign out failed', error)
+        })
       }
     })
 
@@ -240,7 +257,11 @@ function App() {
 
   const signOut = async () => {
     await clearAllLocalData()
-    await supabase.auth.signOut({ scope: 'local' })
+    const { error } = await supabase.auth.signOut({ scope: 'local' })
+    if (error) {
+      reportError('Signing out failed', error)
+      throw new Error('Sign out failed.')
+    }
     setUser(null)
     setPasswordRecovery(false)
     setActiveResult(null)

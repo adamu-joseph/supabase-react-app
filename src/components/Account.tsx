@@ -9,6 +9,7 @@ import {
   writeCachedProfile,
 } from '../profileCache'
 import { supabase } from '../supabaseClient'
+import { reportError } from '../utils/reportError'
 import { useTimedMessage } from '../useTimedMessage'
 
 interface AccountProps {
@@ -16,10 +17,6 @@ interface AccountProps {
   onSignOut: () => Promise<void>
   onProfileSaved: (message: string) => void
   onViewProfile?: () => void
-}
-
-function getErrorMessage(error: unknown) {
-  return error instanceof Error ? error.message : 'Something went wrong.'
 }
 
 export default function Account({
@@ -48,7 +45,10 @@ export default function Account({
         if (!ignore) setProfileState(result)
       },
       (error: unknown) => {
-        if (!ignore) setLoadError(getErrorMessage(error))
+        reportError('Loading account profile failed', error)
+        if (!ignore) {
+          setLoadError('We couldn’t load your profile. Check your connection and try again.')
+        }
       }
     )
 
@@ -102,10 +102,11 @@ export default function Account({
         .single()
 
       if (error) {
+        reportError('Saving account profile failed', error)
         setFormError(
           error.code === '23505'
             ? 'That username is already taken. Try another.'
-            : error.message
+            : 'We couldn’t save your profile. Please try again.'
         )
         return
       }
@@ -115,11 +116,12 @@ export default function Account({
         await writeCachedProfile(data)
         savedMessage = 'Your profile has been saved.'
       } catch (cacheError: unknown) {
-        savedMessage =
-          `Your profile was saved, but could not be cached for offline use: ${getErrorMessage(cacheError)}`
+        reportError('Caching account profile failed', cacheError)
+        savedMessage = 'Your profile was saved, but offline access may be unavailable until you reconnect.'
       }
     } catch (error: unknown) {
-      setFormError(`Could not save your profile: ${getErrorMessage(error)}`)
+      reportError('Saving account profile failed', error)
+      setFormError('We couldn’t save your profile. Please try again.')
     } finally {
       setSaving(false)
     }
@@ -133,7 +135,8 @@ export default function Account({
     try {
       await onSignOut()
     } catch (error: unknown) {
-      setFormError(`Could not sign out: ${getErrorMessage(error)}`)
+      reportError('Signing out failed', error)
+      setFormError('We couldn’t sign you out. Please try again.')
       setSigningOut(false)
     }
   }
@@ -141,7 +144,7 @@ export default function Account({
   if (loadError) {
     return (
       <div className="panel panel-narrow">
-        <h1 className="page-title">Could not load your profile</h1>
+        <h1 className="page-title">Your profile is temporarily unavailable</h1>
         <p className="screen-description">{loadError}</p>
         <div className="inline-actions">
           <button
@@ -180,9 +183,10 @@ export default function Account({
     return (
       <CompleteProfile
         userId={user.id}
-        onComplete={(profile) =>
+        onComplete={(profile, warning) => {
           setProfileState({ status: 'ready', profile, stale: false })
-        }
+          if (warning) onProfileSaved(warning)
+        }}
       />
     )
   }

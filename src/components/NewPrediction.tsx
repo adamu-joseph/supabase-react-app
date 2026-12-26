@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import type { User } from '@supabase/supabase-js'
 import { savePredictionForUser } from '../services/predictionHistoryService'
+import { reportError } from '../utils/reportError'
 import {
   isPredictionApiConfigured,
   PredictionServiceError,
@@ -171,23 +172,19 @@ export default function NewPrediction({
       try {
         await savePredictionForUser(user.id, formData, result)
       } catch (saveError: unknown) {
-        saveWarning =
-          saveError instanceof Error
-            ? saveError.message
-            : 'An unexpected error occurred while saving this prediction.'
+        reportError('Saving prediction history failed', saveError)
+        saveWarning = 'Your prediction is ready, but it couldn’t be saved to your history. Please try again later.'
       }
 
       onPredictionComplete({ input: formData, result, saveWarning })
     } catch (error: unknown) {
-      if (error instanceof PredictionServiceError) {
-        setSubmitError(error.message)
-      } else {
-        setSubmitError(
-          error instanceof Error
-            ? error.message
-            : 'Unable to complete the prediction request.'
-        )
-      }
+      reportError('Prediction request failed', error)
+      setSubmitError(
+        error instanceof PredictionServiceError &&
+          error.code === 'BAD_REQUEST'
+          ? 'We couldn’t use those details. Please review the form and try again.'
+          : 'Predictions are temporarily unavailable. Please try again in a moment.'
+      )
     } finally {
       setSubmitting(false)
     }
