@@ -153,6 +153,14 @@ export function parsePredictionApiResponse(
     }
   }
 
+  if (predictedScore === null) {
+    const candidate = toFiniteNumber(payload.predicted_grade)
+    if (candidate !== null) {
+      predictedScore = candidate
+      matchedScoreKey = 'predicted_grade'
+    }
+  }
+
   let predictedGrade: string | null = null
   let matchedGradeKey: string | null = null
 
