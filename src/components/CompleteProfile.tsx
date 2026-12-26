@@ -1,11 +1,12 @@
 import { useState, type SubmitEvent } from 'react'
 import { supabase } from '../supabaseClient'
 import { writeCachedProfile, type CachedProfile } from '../profileCache'
+import { reportError } from '../utils/reportError'
 import { useTimedMessage } from '../useTimedMessage'
 
 interface CompleteProfileProps {
   userId: string
-  onComplete: (profile: CachedProfile) => void
+  onComplete: (profile: CachedProfile, warning?: string) => void
 }
 
 export default function CompleteProfile({ userId, onComplete }: CompleteProfileProps) {
@@ -32,31 +33,43 @@ export default function CompleteProfile({ userId, onComplete }: CompleteProfileP
     }
 
     setSaving(true)
-    const { data, error } = await supabase
-      .from('profiles')
-      .insert({
-        id: userId,
-        username: cleanUsername,
-        full_name: cleanFullName,
-        website: website.trim() || null,
-        avatar_url: null,
-      })
-      .select('id, username, full_name, website, avatar_url, updated_at')
-      .single()
+    try {
+      const { data, error } = await supabase
+        .from('profiles')
+        .insert({
+          id: userId,
+          username: cleanUsername,
+          full_name: cleanFullName,
+          website: website.trim() || null,
+          avatar_url: null,
+        })
+        .select('id, username, full_name, website, avatar_url, updated_at')
+        .single()
 
-    setSaving(false)
+      if (error) {
+        reportError('Creating account profile failed', error)
+        setErrorMsg(
+          error.code === '23505'
+            ? 'That username is already taken. Try another.'
+            : 'We couldn’t create your profile. Please try again.'
+        )
+        return
+      }
 
-    if (error) {
-      setErrorMsg(
-        error.code === '23505'
-          ? 'That username is already taken. Try another.'
-          : error.message
-      )
-      return
+      let warning: string | undefined
+      try {
+        await writeCachedProfile(data)
+      } catch (cacheError: unknown) {
+        reportError('Caching new profile failed', cacheError)
+        warning = 'Your profile was created, but offline access may be unavailable until you reconnect.'
+      }
+      onComplete(data, warning)
+    } catch (error: unknown) {
+      reportError('Creating account profile failed', error)
+      setErrorMsg('We couldn’t create your profile. Check your connection and try again.')
+    } finally {
+      setSaving(false)
     }
-
-    await writeCachedProfile(data)
-    onComplete(data)
   }
 
   return (

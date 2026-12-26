@@ -5,6 +5,7 @@ import {
   type ProfileLoadResult,
 } from '../profileCache'
 import { supabase } from '../supabaseClient'
+import { reportError } from '../utils/reportError'
 import { useTimedMessage } from '../useTimedMessage'
 
 interface ProfileProps {
@@ -42,6 +43,7 @@ export default function Profile({
   const [avatarError, setAvatarError] = useTimedMessage()
   const [retryCount, setRetryCount] = useState(0)
   const [signingOut, setSigningOut] = useState(false)
+  const [actionError, setActionError] = useTimedMessage()
 
   useEffect(() => {
     let ignore = false
@@ -53,10 +55,9 @@ export default function Profile({
         if (!ignore) setProfileState(result)
       },
       (error: unknown) => {
+        reportError('Loading profile failed', error)
         if (!ignore) {
-          setLoadError(
-            error instanceof Error ? error.message : 'Could not load your profile.'
-          )
+          setLoadError('We couldn’t load your profile. Check your connection and try again.')
         }
       }
     )
@@ -94,7 +95,11 @@ export default function Profile({
     }
 
     if (!profile.avatar_url.startsWith(`${profile.id}/`)) {
-      setAvatarError('This avatar path does not belong to your account.')
+      reportError(
+        'Profile avatar path validation failed',
+        new Error('Avatar path is not owned by this profile')
+      )
+      setAvatarError('Your profile picture couldn’t be loaded. You can update it in your account settings.')
       return
     }
 
@@ -104,11 +109,17 @@ export default function Profile({
       .then(({ data, error }) => {
         if (cancelled) return
         if (error) {
-          setAvatarError(`Could not load your avatar: ${error.message}`)
+          reportError('Loading profile avatar failed', error)
+          setAvatarError('Your profile picture couldn’t be loaded. You can update it in your account settings.')
           return
         }
         objectUrl = URL.createObjectURL(data)
         setAvatarUrl(objectUrl)
+      })
+      .catch((error: unknown) => {
+        if (cancelled) return
+        reportError('Loading profile avatar failed', error)
+        setAvatarError('Your profile picture couldn’t be loaded. You can update it in your account settings.')
       })
 
     return () => {
@@ -118,10 +129,13 @@ export default function Profile({
   }, [profileState, setAvatarError])
 
   const handleSignOut = async () => {
+    setActionError('')
     setSigningOut(true)
     try {
       await onSignOut()
-    } catch {
+    } catch (error: unknown) {
+      reportError('Signing out from profile failed', error)
+      setActionError('We couldn’t sign you out. Please try again.')
       setSigningOut(false)
     }
   }
@@ -129,8 +143,13 @@ export default function Profile({
   if (loadError) {
     return (
       <div className="panel panel-narrow">
-        <h1 className="page-title">Could not load your profile</h1>
+        <h1 className="page-title">Your profile is temporarily unavailable</h1>
         <p className="screen-description">{loadError}</p>
+        {actionError && (
+          <p className="auth-message auth-error" role="alert">
+            {actionError}
+          </p>
+        )}
         <div className="inline-actions">
           <button
             className="button"
@@ -172,6 +191,11 @@ export default function Profile({
         <p className="screen-description">
           Reconnect once to load your saved profile.
         </p>
+        {actionError && (
+          <p className="auth-message auth-error" role="alert">
+            {actionError}
+          </p>
+        )}
         <button
           className="button button-secondary"
           type="button"
@@ -210,6 +234,11 @@ export default function Profile({
       </div>
 
       <section className="panel panel-narrow" aria-labelledby="profile-title">
+        {actionError && (
+          <p className="auth-message auth-error" role="alert">
+            {actionError}
+          </p>
+        )}
         {notice && (
           <p className="auth-message" role="status">
             {notice}

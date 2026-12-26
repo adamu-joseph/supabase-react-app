@@ -18,6 +18,7 @@ import type {
   PredictionHistoryRecord,
 } from '../types/prediction'
 import { resolveLetterGrade } from '../utils/grade'
+import { reportError } from '../utils/reportError'
 import { useTimedMessage } from '../useTimedMessage'
 import { ArrowRightIcon, RefreshIcon } from './Icons'
 
@@ -110,9 +111,8 @@ export default function Dashboard({
       },
       (error: unknown) => {
         if (!ignore) {
-          setLoadError(
-            error instanceof Error ? error.message : 'Could not load your profile.'
-          )
+          reportError('Loading dashboard profile failed', error)
+          setLoadError('We couldn’t load your profile. Check your connection and try again.')
         }
       }
     )
@@ -142,7 +142,14 @@ export default function Dashboard({
       return
     }
 
-    if (!avatarPath.startsWith(`${profileState.profile.id}/`)) return
+    if (!avatarPath.startsWith(`${profileState.profile.id}/`)) {
+      reportError(
+        'Dashboard avatar path validation failed',
+        new Error('Avatar path is not owned by this profile')
+      )
+      setAvatarError('Your profile picture couldn’t be loaded. You can update it in your account settings.')
+      return
+    }
 
     void supabase.storage
       .from('avatars')
@@ -150,7 +157,8 @@ export default function Dashboard({
       .then(({ data, error }) => {
         if (cancelled) return
         if (error) {
-          setAvatarError(`Could not load your profile picture: ${error.message}`)
+          reportError('Loading dashboard avatar failed', error)
+          setAvatarError('Your profile picture couldn’t be loaded. You can update it in your account settings.')
           return
         }
         objectUrl = URL.createObjectURL(data)
@@ -158,11 +166,8 @@ export default function Dashboard({
       })
       .catch((error: unknown) => {
         if (cancelled) return
-        setAvatarError(
-          error instanceof Error
-            ? `Could not load your profile picture: ${error.message}`
-            : 'Could not load your profile picture.'
-        )
+        reportError('Loading dashboard avatar failed', error)
+        setAvatarError('Your profile picture couldn’t be loaded. You can update it in your account settings.')
       })
 
     return () => {
@@ -178,11 +183,8 @@ export default function Dashboard({
       const records = await listPredictionsForUser(user.id)
       setPredictions(records)
     } catch (error: unknown) {
-      setHistoryError(
-        error instanceof Error
-          ? error.message
-          : 'Could not load recent predictions.'
-      )
+      reportError('Loading dashboard predictions failed', error)
+      setHistoryError('We couldn’t load recent predictions. Check your connection and try again.')
     } finally {
       setHistoryLoading(false)
     }
@@ -202,7 +204,7 @@ export default function Dashboard({
     return (
       <div className="panel panel-narrow">
         <p className="screen-kicker">Dashboard</p>
-        <h1 className="page-title">Could not load your dashboard</h1>
+        <h1 className="page-title">Your dashboard is temporarily unavailable</h1>
         <p className="screen-description">{loadError}</p>
         <button
           className="button"
@@ -262,7 +264,11 @@ export default function Dashboard({
                 alt={`${displayName}'s profile`}
                 onError={() => {
                   setAvatarUrl(null)
-                  setAvatarError('Could not display your profile picture.')
+                  reportError(
+                    'Displaying dashboard avatar failed',
+                    new Error('Avatar image could not be displayed')
+                  )
+                  setAvatarError('Your profile picture couldn’t be displayed. You can update it in your account settings.')
                 }}
               />
             ) : (
@@ -372,7 +378,6 @@ export default function Dashboard({
             </div>
             <p className="connection-detail">
               {apiStatus.message}
-              {apiStatus.endpoint ? ` (${apiStatus.endpoint})` : ''}
             </p>
           </div>
           <button
