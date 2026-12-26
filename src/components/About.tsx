@@ -33,6 +33,26 @@ export default function About() {
             avatars, and saved prediction records are managed through Supabase
             with Row Level Security and local IndexedDB profile caching.
           </p>
+          <div className="repository-callout">
+            <div>
+              <p className="repository-callout-title">
+                Explore the machine learning project
+              </p>
+              <p className="repository-callout-copy">
+                Review the model source, training pipeline, and implementation
+                on GitHub.
+              </p>
+            </div>
+            <a
+              className="button button-secondary repository-link"
+              href="https://github.com/adamu-joseph/student-performance-indicator"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              View on GitHub
+              <span aria-hidden="true">↗</span>
+            </a>
+          </div>
         </div>
       </section>
 
